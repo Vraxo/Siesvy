@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#211f22">
+  <title>Siesvy · CSV Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="monokai-pro">
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Siesvy home">
+        <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
+        <span class="brand-name">siesvy</span><span class="brand-divider"></span><span class="brand-product">CSV studio</span>
+      </a>
+      <div class="document-title">
+        <span class="file-glyph">▤</span>
+        <span id="document-name">Untitled.csv</span>
+        <span class="dirty-dot" id="dirty-dot" title="Unsaved changes"></span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-button" id="undo-button" title="Undo · Ctrl Z" aria-label="Undo"><svg viewBox="0 0 20 20"><path d="M7.5 6 3.7 9.5l3.8 3.5M4 9.5h7a5 5 0 0 1 5 5"/></svg></button>
+        <button class="icon-button" id="redo-button" title="Redo · Ctrl Shift Z" aria-label="Redo"><svg viewBox="0 0 20 20"><path d="m12.5 6 3.8 3.5-3.8 3.5M16 9.5H9a5 5 0 0 0-5 5"/></svg></button>
+        <span class="action-divider"></span>
+        <button class="button button-quiet" id="source-button"><svg viewBox="0 0 20 20"><path d="m7.2 5-4 5 4 5M12.8 5l4 5-4 5M11.3 3.5l-2.6 13"/></svg><span>Source</span></button>
+        <button class="button button-primary" id="save-button"><svg viewBox="0 0 20 20"><path d="M4 3.5h10l2 2v11H4zM7 3.5v5h6v-5M7 16.5v-5h6v5"/></svg><span>Save</span><kbd>⌘ S</kbd></button>
+        <button class="avatar-button" title="Siesvy settings" id="settings-button">S</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar">
+        <div class="sidebar-section-label">WORKSPACE</div>
+        <button class="nav-item" id="new-button"><span class="nav-icon plus-icon">＋</span><span>New sheet</span><kbd>⌘ N</kbd></button>
+        <button class="nav-item" id="open-button"><span class="nav-icon folder-icon"><svg viewBox="0 0 20 20"><path d="M2.5 5.5h6l1.7 2h7.3v8.8H2.5zM2.5 7.5V4h5l1.5 1.5"/></svg></span><span>Open CSV</span><kbd>⌘ O</kbd></button>
+        <div class="sidebar-rule"></div>
+        <div class="sidebar-section-label section-spread">THIS SHEET <button id="columns-button" class="tiny-tool" title="Show or hide columns"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14M7 3v14M13 3v14"/></svg></button></div>
+        <div id="column-list" class="column-list"></div>
+        <button class="add-column-link" id="sidebar-add-column"><span>＋</span> Add a column</button>
+        <div class="sidebar-bottom">
+          <div class="side-card"><span class="sparkle">✳</span><div><strong>Made for the details.</strong><p>Your CSV, with room to breathe.</p></div></div>
+          <button class="nav-item help-link" id="shortcuts-button"><span class="nav-icon">⌘</span><span>Keyboard shortcuts</span></button>
+          <div class="version-label">SIESVY STUDIO <span>·</span> 1.0</div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <div class="sheet-heading">
+          <div>
+            <div class="breadcrumb"><span>Workspace</span><span class="crumb-slash">/</span><strong id="breadcrumb-name">Untitled.csv</strong></div>
+            <h1 id="heading-title">Untitled <span class="heading-extension">.csv</span></h1>
+            <p class="sheet-subtitle"><span id="row-count-label">8 rows</span><span class="subtitle-dot">·</span><span id="column-count-label">6 columns</span><span class="subtitle-dot">·</span><span class="file-status"><i></i><span id="status-label">All changes saved</span></span></p>
+          </div>
+          <div class="heading-actions">
+            <div class="theme-control"><span class="theme-swatch"></span><select id="theme-select" aria-label="Choose theme"><option value="monokai-pro">Monokai Pro</option><option value="monokai-spectrum">Spectrum</option><option value="twilight">Twilight</option><option value="paper">Paper</option></select><svg viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></div>
+            <button class="button button-outline" id="wrap-button" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 9h8a3 3 0 0 1 0 6H9m0 0 2.5-2.5M9 15l2.5 2.5M3 13h3"/></svg>Wrap text</button>
+            <button class="icon-button more-button" id="more-button" title="Sheet settings"><svg viewBox="0 0 20 20"><circle cx="4" cy="10" r="1"/><circle cx="10" cy="10" r="1"/><circle cx="16" cy="10" r="1"/></svg></button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <button class="tool-button" id="add-row-button"><span class="tool-plus">＋</span>New row</button>
+            <span class="tool-separator"></span>
+            <button class="tool-button" id="add-column-button"><span class="tool-plus">＋</span>Column</button>
+            <span class="tool-separator"></span>
+            <div class="search-box"><svg viewBox="0 0 20 20"><circle cx="8.8" cy="8.8" r="5.6"/><path d="m13 13 4 4"/></svg><input id="search-input" type="search" placeholder="Find in sheet…" aria-label="Find in sheet"><kbd>⌘ F</kbd></div>
+          </div>
+          <div class="toolbar-right"><span id="view-count">Showing 8 of 8 rows</span><button class="tool-button view-options" id="view-options-button"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14M7 3v4M12 8v4M9 13v4"/></svg>View options</button></div>
+        </div>
+
+        <section class="grid-card" aria-label="CSV data table">
+          <div class="table-scroll" id="table-scroll"><table id="data-table"><colgroup id="column-widths"></colgroup><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
+          <div id="empty-state" class="empty-state hidden"><div class="empty-mark"><span></span><span></span><span></span></div><h2>A fresh sheet.</h2><p>Start with a column, or drop in a CSV to get moving.</p><button class="button button-primary" id="empty-add-column">＋ Add your first column</button></div>
+          <div class="grid-footer"><button id="footer-add-row"><span>＋</span> Add row</button><div class="footer-right"><span class="sync-state"><i></i><span id="sync-label">Saved locally</span></span><span class="footer-sep"></span><span>CSV · UTF-8</span></div></div>
+        </section>
+        <div class="bottom-note"><span class="note-icon">↗</span><span>Tip: paste cells from a spreadsheet, or drag a CSV file right onto this window.</span><button id="dismiss-tip" aria-label="Dismiss tip">×</button></div>
+      </main>
+    </div>
+
+    <footer class="statusbar"><div><span class="status-indicator"></span><span>Ready</span><span class="status-separator">/</span><span id="selection-status">Select a cell to get started</span></div><div class="statusbar-right"><span id="total-size">UTF-8</span><span class="status-separator">/</span><span id="visible-columns">6 of 6 columns</span></div></footer>
+  </div>
+
+  <input id="file-input" type="file" accept=".csv,text/csv,text/plain" hidden>
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+  <div class="overlay hidden" id="source-overlay" role="dialog" aria-modal="true" aria-labelledby="source-title">
+    <div class="source-panel"><div class="panel-top"><div><span class="panel-eyebrow">RAW DOCUMENT</span><h2 id="source-title">CSV source</h2></div><button class="icon-button close-button" data-close="source-overlay" aria-label="Close">×</button></div><p class="panel-description">Edit the underlying comma-separated text directly. Changes are applied to the sheet when you press Update sheet.</p><textarea id="source-editor" spellcheck="false" aria-label="CSV source text"></textarea><div id="source-error" class="source-error"></div><div class="panel-actions"><span class="source-format"><span></span> UTF-8 · RFC 4180</span><div><button class="button button-quiet" data-close="source-overlay">Cancel</button><button class="button button-primary" id="apply-source">Update sheet</button></div></div></div>
+  </div>
+
+  <div class="overlay hidden" id="settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="settings-panel"><div class="panel-top"><div><span class="panel-eyebrow">PERSONALIZE</span><h2 id="settings-title">Sheet settings</h2></div><button class="icon-button close-button" data-close="settings-overlay" aria-label="Close">×</button></div><p class="panel-description">These preferences travel with this CSV in its <code>.siesvy.json</code> sidecar.</p>
+      <div class="setting-group"><div><strong>Display</strong><p>Fine-tune how the sheet fits your screen.</p></div>
+        <label class="setting-row"><span><b>Auto-fit column width</b><small>Size columns to fit their content</small></span><input type="checkbox" id="auto-width-toggle"><i class="switch"></i></label>
+        <label class="setting-row"><span><b>Auto-fit row height</b><small>Expand rows when content wraps</small></span><input type="checkbox" id="auto-height-toggle"><i class="switch"></i></label>
+        <label class="setting-row"><span><b>Wrap cell content</b><small>Show long values on multiple lines</small></span><input type="checkbox" id="wrap-toggle"><i class="switch"></i></label>
+        <label class="setting-row"><span><b>Show row numbers</b><small>Keep a quick reference at the left</small></span><input type="checkbox" id="row-numbers-toggle"><i class="switch"></i></label>
+        <label class="range-setting"><span><b>Row height</b><small>Compact to comfortable</small></span><input type="range" id="row-height-range" min="32" max="64" step="2"><output id="row-height-value">42 px</output></label>
+      </div>
+      <div class="setting-group"><div><strong>Theme</strong><p>Column accents color your data, not just the canvas.</p></div><div class="theme-picker" id="theme-picker"></div></div>
+      <div class="panel-actions"><span class="settings-saved" id="settings-saved">Saved with this file</span><button class="button button-primary" data-close="settings-overlay">Done</button></div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="shortcuts-overlay" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+    <div class="settings-panel shortcuts-panel"><div class="panel-top"><div><span class="panel-eyebrow">WORK A LITTLE FASTER</span><h2 id="shortcuts-title">Keyboard shortcuts</h2></div><button class="icon-button close-button" data-close="shortcuts-overlay" aria-label="Close">×</button></div><div class="shortcut-list"><div><span>Undo</span><kbd>⌘ Z</kbd></div><div><span>Redo</span><kbd>⌘ ⇧ Z</kbd></div><div><span>Save</span><kbd>⌘ S</kbd></div><div><span>Open CSV</span><kbd>⌘ O</kbd></div><div><span>New sheet</span><kbd>⌘ N</kbd></div><div><span>Find in sheet</span><kbd>⌘ F</kbd></div><div><span>Insert row below selection</span><kbd>⌘ ↵</kbd></div><div><span>Paste spreadsheet cells</span><kbd>⌘ V</kbd></div></div><div class="panel-actions"><span class="source-format">⌘ means Ctrl on Windows and Linux</span><button class="button button-primary" data-close="shortcuts-overlay">Got it</button></div></div>
+  </div>
+
+  <div class="context-popover hidden" id="columns-popover"></div>
+  <div class="context-popover hidden" id="row-popover">
+    <div class="popover-title">Row actions</div>
+    <button class="popover-option" data-row-action="up">Move row up</button>
+    <button class="popover-option" data-row-action="down">Move row down</button>
+    <button class="popover-option" data-row-action="delete">Delete row</button>
+  </div>
+  <div class="context-popover hidden" id="view-popover">
+    <div class="popover-title">View options</div>
+    <button class="popover-option" id="auto-width-menu">Auto-fit column widths <span class="check-mark"></span></button>
+    <button class="popover-option" id="auto-height-menu">Auto-fit row heights <span class="check-mark"></span></button>
+    <button class="popover-option" id="row-numbers-menu">Show row numbers <span class="check-mark"></span></button>
+  </div>
+  <div class="context-popover hidden" id="more-popover">
+    <button class="popover-option" id="save-as-option">Save as…</button>
+    <button class="popover-option" id="download-template">Download blank CSV</button>
+    <button class="popover-option" id="association-option">Set as a CSV app…</button>
+    <button class="popover-option" id="about-option">About Siesvy</button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

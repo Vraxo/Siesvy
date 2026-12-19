@@ -1,0 +1,142 @@
+using System.Text.Json;
+using Microsoft.Win32;
+using Photino.NET;
+
+namespace Siesvy;
+
+internal static class Program
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    private static DocumentSidecar ReadSettings(JsonElement root) =>
+        root.TryGetProperty("settings", out var settings)
+            ? JsonSerializer.Deserialize<DocumentSidecar>(settings.GetRawText(), JsonOptions) ?? DocumentSidecar.Default
+            : DocumentSidecar.Default;
+
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        if (args.Contains("--register-csv", StringComparer.OrdinalIgnoreCase))
+            return CsvAssociation.Register();
+        if (args.Contains("--unregister-csv", StringComparer.OrdinalIgnoreCase))
+            return CsvAssociation.Unregister();
+
+        var initialPath = args.FirstOrDefault(argument => !argument.StartsWith("-", StringComparison.Ordinal));
+        var application = new PhotinoApplication { ShutdownMode = PhotinoShutdownMode.OnMainWindowClose };
+        var window = new PhotinoWindow()
+            .SetTitle("Siesvy · CSV Studio")
+            .SetSize(1500, 960)
+            .Center()
+            .Load(Path.Combine(AppContext.BaseDirectory, "wwwroot", "index.html"));
+
+        window.RegisterWebMessageReceivedHandler(async (_, eventArgs) =>
+        {
+            try
+            {
+                using var message = JsonDocument.Parse(eventArgs.Message);
+                var root = message.RootElement;
+                var action = root.GetProperty("action").GetString();
+                switch (action)
+                {
+                    case "ready":
+                        Send(new { type = "host-ready", path = initialPath });
+                        break;
+                    case "open":
+                    {
+                        var paths = window.ShowOpenFile("Open a CSV file", multiSelect: false,
+                            filters: [("CSV files", ["csv"]), ("All files", ["*"])]);
+                        if (paths.Count > 0) await LoadFileAsync(paths[0]);
+                        break;
+                    }
+                    case "load-path":
+                        await LoadFileAsync(root.GetProperty("path").GetString()!);
+                        break;
+                    case "save":
+                    case "save-as":
+                    {
+                        var path = action == "save-as" ? null : root.TryGetProperty("path", out var pathNode)
+                            ? pathNode.GetString() : null;
+                        if (string.IsNullOrWhiteSpace(path))
+                        {
+                            var suggested = root.TryGetProperty("name", out var nameNode)
+                                ? nameNode.GetString() : "untitled.csv";
+                            path = window.ShowSaveFile("Save CSV", filters: [("CSV files", ["csv"])], defaultFileName: suggested);
+                        }
+                        if (!string.IsNullOrWhiteSpace(path))
+                        {
+                            var csv = root.GetProperty("csv").GetString() ?? string.Empty;
+                            var settings = ReadSettings(root);
+                            await CsvDocumentStore.SaveAsync(path, csv, settings);
+                            window.SetTitle($"{Path.GetFileName(path)} · Siesvy");
+                            Send(new { type = "saved", path, sidecar = CsvDocumentStore.GetSidecarPath(path) });
+                        }
+                        break;
+                    }
+                    case "save-settings":
+                    {
+                        var path = root.GetProperty("path").GetString();
+                        if (!string.IsNullOrWhiteSpace(path))
+                        {
+                            await CsvDocumentStore.SaveSettingsAsync(path, ReadSettings(root));
+                            Send(new { type = "settings-saved" });
+                        }
+                        break;
+                    }
+                    case "register-association":
+                        Send(new { type = "association-result", success = CsvAssociation.Register() == 0 });
+                        break;
+                }
+            }
+            catch (Exception exception)
+            {
+                Send(new { type = "host-error", message = exception.Message });
+            }
+        });
+
+        void Send(object payload) => window.SendWebMessage(JsonSerializer.Serialize(payload, JsonOptions));
+
+        async Task LoadFileAsync(string path)
+        {
+            var fullPath = Path.GetFullPath(path);
+            var (csv, settings) = await CsvDocumentStore.LoadAsync(fullPath);
+            Send(new { type = "loaded", path = fullPath, csv, settings });
+            window.SetTitle($"{Path.GetFileName(fullPath)} · Siesvy");
+        }
+
+        return application.Run(window);
+    }
+}
+
+internal static class CsvAssociation
+{
+    private const string ProgramId = "Siesvy.Csv";
+
+    public static int Register()
+    {
+        if (!OperatingSystem.IsWindows()) return 1;
+        var executable = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(executable)) return 1;
+        var command = $"\"{executable}\" \"%1\"";
+        using var classes = Registry.CurrentUser.CreateSubKey("Software\\Classes", writable: true);
+        using var extension = classes?.CreateSubKey(".csv", writable: true);
+        using var progId = classes?.CreateSubKey(ProgramId, writable: true);
+        progId?.SetValue(null, "Siesvy CSV document");
+        using var icon = progId?.CreateSubKey("DefaultIcon", writable: true);
+        icon?.SetValue(null, $"\"{executable}\",0");
+        using var openCommand = progId?.CreateSubKey("shell\\open\\command", writable: true);
+        openCommand?.SetValue(null, command);
+        using var openWith = extension?.CreateSubKey("OpenWithProgids", writable: true);
+        openWith?.SetValue(ProgramId, string.Empty);
+        return openCommand is null ? 1 : 0;
+    }
+
+    public static int Unregister()
+    {
+        if (!OperatingSystem.IsWindows()) return 1;
+        Registry.CurrentUser.DeleteSubKeyTree($"Software\\Classes\\{ProgramId}", throwOnMissingSubKey: false);
+        using var extension = Registry.CurrentUser.OpenSubKey("Software\\Classes\\.csv", writable: true);
+        using var openWith = extension?.OpenSubKey("OpenWithProgids", writable: true);
+        openWith?.DeleteValue(ProgramId, throwOnMissingValue: false);
+        return 0;
+    }
+}
