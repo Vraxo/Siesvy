@@ -45,7 +45,7 @@ internal static class Program
                     {
                         var paths = window.ShowOpenFile("Open a CSV file", multiSelect: false,
                             filters: [("CSV files", ["csv"]), ("All files", ["*"])]);
-                        if (paths.Count > 0) await LoadFileAsync(paths[0]);
+                        if (paths.Length > 0) await LoadFileAsync(paths[0]);
                         break;
                     }
                     case "load-path":
