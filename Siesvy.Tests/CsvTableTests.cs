@@ -76,7 +76,10 @@ public sealed class CsvTableTests
 
         var csv = table.ToCsv();
 
-        csv.Should().Be("plain,\"with,comma\",quote\r\n\"  padded  ",\"line\nbreak\",\"say \"\"hi\"\"\"");
+        const string quote = "\"";
+        const string expected = $"plain,{quote}with,comma{quote},quote\r\n{quote}  padded  {quote},{quote}line\nbreak{quote},{quote}say {quote}{quote}hi{quote}{quote}{quote}";
+
+        csv.Should().Be(expected);
     }
 
     [Fact]
