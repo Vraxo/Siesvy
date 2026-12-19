@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Siesvy/Siesvy.csproj" />
+  <Project Path="Siesvy.Tests/Siesvy.Tests.csproj" />
+</Solution>

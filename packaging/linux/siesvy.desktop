@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Siesvy CSV Studio
+Comment=Open and edit CSV files
+Exec=siesvy %f
+Icon=accessories-text-editor
+Terminal=false
+Categories=Office;Utility;TextEditor;
+MimeType=text/csv;text/comma-separated-values;application/vnd.ms-excel;
+StartupNotify=true
