@@ -1,4 +1,4 @@
-namespace Siesvy;
+namespace Siesvy.Core;
 
 internal static class AppDiagnostics
 {

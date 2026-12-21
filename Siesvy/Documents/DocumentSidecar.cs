@@ -1,4 +1,4 @@
-namespace Siesvy;
+namespace Siesvy.Documents;
 
 public sealed record DocumentSidecar
 {

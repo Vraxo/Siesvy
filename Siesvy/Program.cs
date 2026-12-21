@@ -2,7 +2,10 @@ using System.Runtime.InteropServices;
 using Microsoft.Extensions.DependencyInjection;
 using Photino.Blazor;
 using Photino.NET;
-using Siesvy.Components;
+using Siesvy.Core;
+using Siesvy.Documents;
+using Siesvy.RecentFiles;
+using Siesvy.Sheet.Components;
 
 namespace Siesvy;
 

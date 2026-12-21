@@ -1,4 +1,4 @@
-namespace Siesvy;
+namespace Siesvy.RecentFiles;
 
 public static class LastOpenedDocumentStore
 {
