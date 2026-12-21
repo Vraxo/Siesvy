@@ -40,7 +40,6 @@
         <div id="column-list" class="column-list"></div>
         <button class="add-column-link" id="sidebar-add-column"><span>＋</span> Add a column</button>
         <div class="sidebar-bottom">
-          <div class="side-card"><span class="sparkle">✳</span><div><strong>Made for the details.</strong><p>Your CSV, with room to breathe.</p></div></div>
           <button class="nav-item help-link" id="shortcuts-button"><span class="nav-icon">⌘</span><span>Keyboard shortcuts</span></button>
           <div class="version-label">SIESVY STUDIO <span>·</span> 1.0</div>
         </div>
@@ -73,10 +72,9 @@
 
         <section class="grid-card" aria-label="CSV data table">
           <div class="table-scroll" id="table-scroll"><table id="data-table"><colgroup id="column-widths"></colgroup><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
-          <div id="empty-state" class="empty-state hidden"><div class="empty-mark"><span></span><span></span><span></span></div><h2>A fresh sheet.</h2><p>Start with a column, or drop in a CSV to get moving.</p><button class="button button-primary" id="empty-add-column">＋ Add your first column</button></div>
+          <div id="empty-state" class="empty-state hidden"><div class="empty-mark"><span></span><span></span><span></span></div><h2>Empty sheet</h2><p>Add a column or open a CSV file.</p><button class="button button-primary" id="empty-add-column">＋ Add your first column</button></div>
           <div class="grid-footer"><button id="footer-add-row"><span>＋</span> Add row</button><div class="footer-right"><span class="sync-state"><i></i><span id="sync-label">Saved locally</span></span><span class="footer-sep"></span><span>CSV · UTF-8</span></div></div>
         </section>
-        <div class="bottom-note"><span class="note-icon">↗</span><span>Tip: paste cells from a spreadsheet, or drag a CSV file right onto this window.</span><button id="dismiss-tip" aria-label="Dismiss tip">×</button></div>
       </main>
     </div>
 
@@ -87,25 +85,25 @@
   <div id="toast-region" class="toast-region" aria-live="polite"></div>
 
   <div class="overlay hidden" id="source-overlay" role="dialog" aria-modal="true" aria-labelledby="source-title">
-    <div class="source-panel"><div class="panel-top"><div><span class="panel-eyebrow">RAW DOCUMENT</span><h2 id="source-title">CSV source</h2></div><button class="icon-button close-button" data-close="source-overlay" aria-label="Close">×</button></div><p class="panel-description">Edit the underlying comma-separated text directly. Changes are applied to the sheet when you press Update sheet.</p><textarea id="source-editor" spellcheck="false" aria-label="CSV source text"></textarea><div id="source-error" class="source-error"></div><div class="panel-actions"><span class="source-format"><span></span> UTF-8 · RFC 4180</span><div><button class="button button-quiet" data-close="source-overlay">Cancel</button><button class="button button-primary" id="apply-source">Update sheet</button></div></div></div>
+    <div class="source-panel"><div class="panel-top"><div><span class="panel-eyebrow">CSV SOURCE</span><h2 id="source-title">CSV source</h2></div><button class="icon-button close-button" data-close="source-overlay" aria-label="Close">×</button></div><p class="panel-description">Edit the underlying comma-separated text directly. Changes are applied to the sheet when you press Update sheet.</p><textarea id="source-editor" spellcheck="false" aria-label="CSV source text"></textarea><div id="source-error" class="source-error"></div><div class="panel-actions"><span class="source-format"><span></span> UTF-8 · RFC 4180</span><div><button class="button button-quiet" data-close="source-overlay">Cancel</button><button class="button button-primary" id="apply-source">Update sheet</button></div></div></div>
   </div>
 
   <div class="overlay hidden" id="settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-    <div class="settings-panel"><div class="panel-top"><div><span class="panel-eyebrow">PERSONALIZE</span><h2 id="settings-title">Sheet settings</h2></div><button class="icon-button close-button" data-close="settings-overlay" aria-label="Close">×</button></div><p class="panel-description">These preferences travel with this CSV in its <code>.siesvy.json</code> sidecar.</p>
+    <div class="settings-panel"><div class="panel-top"><div><span class="panel-eyebrow">SETTINGS</span><h2 id="settings-title">Sheet settings</h2></div><button class="icon-button close-button" data-close="settings-overlay" aria-label="Close">×</button></div><p class="panel-description">These preferences travel with this CSV in its <code>.siesvy.json</code> sidecar.</p>
       <div class="setting-group"><div><strong>Display</strong><p>Fine-tune how the sheet fits your screen.</p></div>
         <label class="setting-row"><span><b>Auto-fit column width</b><small>Size columns to fit their content</small></span><input type="checkbox" id="auto-width-toggle"><i class="switch"></i></label>
         <label class="setting-row"><span><b>Auto-fit row height</b><small>Expand rows when content wraps</small></span><input type="checkbox" id="auto-height-toggle"><i class="switch"></i></label>
         <label class="setting-row"><span><b>Wrap cell content</b><small>Show long values on multiple lines</small></span><input type="checkbox" id="wrap-toggle"><i class="switch"></i></label>
         <label class="setting-row"><span><b>Show row numbers</b><small>Keep a quick reference at the left</small></span><input type="checkbox" id="row-numbers-toggle"><i class="switch"></i></label>
-        <label class="range-setting"><span><b>Row height</b><small>Compact to comfortable</small></span><input type="range" id="row-height-range" min="32" max="64" step="2"><output id="row-height-value">42 px</output></label>
+        <label class="range-setting"><span><b>Row height</b><small>Compact to comfortable</small></span><input type="range" id="row-height-range" min="32" max="64" step="2"><output id="row-height-value">36 px</output></label>
       </div>
-      <div class="setting-group"><div><strong>Theme</strong><p>Column accents color your data, not just the canvas.</p></div><div class="theme-picker" id="theme-picker"></div></div>
+      <div class="setting-group"><div><strong>Theme</strong><p>Column colors also apply to cell values.</p></div><div class="theme-picker" id="theme-picker"></div></div>
       <div class="panel-actions"><span class="settings-saved" id="settings-saved">Saved with this file</span><button class="button button-primary" data-close="settings-overlay">Done</button></div>
     </div>
   </div>
 
   <div class="overlay hidden" id="shortcuts-overlay" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
-    <div class="settings-panel shortcuts-panel"><div class="panel-top"><div><span class="panel-eyebrow">WORK A LITTLE FASTER</span><h2 id="shortcuts-title">Keyboard shortcuts</h2></div><button class="icon-button close-button" data-close="shortcuts-overlay" aria-label="Close">×</button></div><div class="shortcut-list"><div><span>Undo</span><kbd>⌘ Z</kbd></div><div><span>Redo</span><kbd>⌘ ⇧ Z</kbd></div><div><span>Save</span><kbd>⌘ S</kbd></div><div><span>Open CSV</span><kbd>⌘ O</kbd></div><div><span>New sheet</span><kbd>⌘ N</kbd></div><div><span>Find in sheet</span><kbd>⌘ F</kbd></div><div><span>Insert row below selection</span><kbd>⌘ ↵</kbd></div><div><span>Paste spreadsheet cells</span><kbd>⌘ V</kbd></div></div><div class="panel-actions"><span class="source-format">⌘ means Ctrl on Windows and Linux</span><button class="button button-primary" data-close="shortcuts-overlay">Got it</button></div></div>
+    <div class="settings-panel shortcuts-panel"><div class="panel-top"><div><span class="panel-eyebrow">SHORTCUTS</span><h2 id="shortcuts-title">Keyboard shortcuts</h2></div><button class="icon-button close-button" data-close="shortcuts-overlay" aria-label="Close">×</button></div><div class="shortcut-list"><div><span>Undo</span><kbd>⌘ Z</kbd></div><div><span>Redo</span><kbd>⌘ ⇧ Z</kbd></div><div><span>Save</span><kbd>⌘ S</kbd></div><div><span>Open CSV</span><kbd>⌘ O</kbd></div><div><span>New sheet</span><kbd>⌘ N</kbd></div><div><span>Find in sheet</span><kbd>⌘ F</kbd></div><div><span>Insert row below selection</span><kbd>⌘ ↵</kbd></div><div><span>Paste spreadsheet cells</span><kbd>⌘ V</kbd></div></div><div class="panel-actions"><span class="source-format">⌘ means Ctrl on Windows and Linux</span><button class="button button-primary" data-close="shortcuts-overlay">Got it</button></div></div>
   </div>
 
   <div class="context-popover hidden" id="columns-popover"></div>

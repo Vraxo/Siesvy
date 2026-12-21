@@ -12,7 +12,7 @@ public sealed record DocumentSidecar
     public bool AutoWidth { get; init; } = true;
     public bool AutoHeight { get; init; }
     public bool ShowRowNumbers { get; init; } = true;
-    public int RowHeight { get; init; } = 42;
+    public int RowHeight { get; init; } = 36;
 
     public static DocumentSidecar Default => new();
 }
