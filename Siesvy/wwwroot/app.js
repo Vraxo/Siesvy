@@ -174,9 +174,7 @@
   }
   function updateHeadings() {
     const name = state.name || 'Untitled.csv';
-    const base = name.toLowerCase().endsWith('.csv') ? name.slice(0, -4) : name;
     $('#document-name').textContent = name;
-    $('#heading-title').innerHTML = `${escapeHtml(base)}<span class="heading-extension">.csv</span>`;
     $('#row-count-label').textContent = `${state.rows.length} ${state.rows.length === 1 ? 'row' : 'rows'}`;
     $('#column-count-label').textContent = `${state.columns.length} ${state.columns.length === 1 ? 'column' : 'columns'}`;
     $('#menu-column-count').textContent = state.columns.length;
