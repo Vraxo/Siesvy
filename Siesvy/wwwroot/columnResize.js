@@ -5,6 +5,29 @@ export function bind(headerId, dotnet) {
   if (!root) return;
 
   let activeResize = null;
+  let resizeFrame = 0;
+  const textareaWidths = new WeakMap();
+  const fitCellHeight = (textarea) => {
+    if (!root.classList.contains("auto-height-enabled")) {
+      textarea.style.removeProperty("height");
+      return;
+    }
+
+    textarea.style.height = "auto";
+    const minimumHeight = Number.parseFloat(getComputedStyle(textarea).minHeight) || 0;
+    textarea.style.height = `${Math.max(minimumHeight, textarea.scrollHeight)}px`;
+  };
+  const fitCellHeights = () => {
+    resizeFrame = 0;
+    root.querySelectorAll(".cell-input").forEach(fitCellHeight);
+  };
+  const scheduleCellHeightFit = () => {
+    if (!resizeFrame) resizeFrame = requestAnimationFrame(fitCellHeights);
+  };
+  const input = (event) => {
+    const textarea = event.target.closest(".cell-input");
+    if (textarea) fitCellHeight(textarea);
+  };
   const setVisualWidth = (index, width) => {
     const next = Math.max(90, Math.min(1000, Math.round(width)));
     const column = [
@@ -73,6 +96,35 @@ export function bind(headerId, dotnet) {
     );
   };
 
+  const observedTextareas = new WeakSet();
+  const cellResizeObserver = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      const textarea = entry.target;
+      const width = entry.contentRect.width;
+      if (textareaWidths.get(textarea) === width) continue;
+      textareaWidths.set(textarea, width);
+      fitCellHeight(textarea);
+    }
+  });
+  const observeCellTextareas = () => {
+    root.querySelectorAll(".cell-input").forEach((textarea) => {
+      if (observedTextareas.has(textarea)) return;
+      observedTextareas.add(textarea);
+      cellResizeObserver.observe(textarea);
+    });
+  };
+  const cellMutationObserver = new MutationObserver(() => {
+    observeCellTextareas();
+    scheduleCellHeightFit();
+  });
+  cellMutationObserver.observe(root, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+
   const keyDown = (event) => {
     const handle = event.target.closest("[data-resize-column]");
     if (handle) {
@@ -131,6 +183,9 @@ export function bind(headerId, dotnet) {
   root.addEventListener("pointercancel", finishResize);
   root.addEventListener("dblclick", doubleClick);
   root.addEventListener("keydown", keyDown);
+  root.addEventListener("input", input);
+  observeCellTextareas();
+  fitCellHeights();
   document.addEventListener("keydown", keyDown);
   document.addEventListener("paste", paste);
   bindings.set(dotnet, () => {
@@ -140,8 +195,12 @@ export function bind(headerId, dotnet) {
     root.removeEventListener("pointercancel", finishResize);
     root.removeEventListener("dblclick", doubleClick);
     root.removeEventListener("keydown", keyDown);
+    root.removeEventListener("input", input);
     document.removeEventListener("keydown", keyDown);
     document.removeEventListener("paste", paste);
+    cellMutationObserver.disconnect();
+    cellResizeObserver.disconnect();
+    if (resizeFrame) cancelAnimationFrame(resizeFrame);
   });
 }
 
