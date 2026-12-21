@@ -227,11 +227,10 @@
   }
 
   function updateSettingsControls() {
-    $('#wrap-button').setAttribute('aria-pressed', String(state.settings.wrapText));
+    $('#wrap-menu').checked = state.settings.wrapText;
     document.body.classList.toggle('wrap-text', state.settings.wrapText);
     $('#auto-width-toggle').checked = state.settings.autoWidth;
     $('#auto-height-toggle').checked = state.settings.autoHeight;
-    $('#wrap-toggle').checked = state.settings.wrapText;
     $('#row-numbers-toggle').checked = state.settings.showRowNumbers;
     $('#row-height-range').value = state.settings.rowHeight;
     $('#row-height-value').textContent = `${state.settings.rowHeight} px`;
@@ -467,10 +466,8 @@
   function openPopover(id, button) {
     const popover = $(`#${id}`); const wasOpen = !popover.classList.contains('hidden');
     $$('.context-popover').forEach(item => item.classList.add('hidden'));
-    $('#theme-button').setAttribute('aria-expanded', 'false');
     if (wasOpen) return;
     popover.classList.remove('hidden');
-    if (button.id === 'theme-button') button.setAttribute('aria-expanded', 'true');
     const rect = button.getBoundingClientRect();
     const left = Math.min(window.innerWidth - popover.offsetWidth - 12, Math.max(12, rect.right - popover.offsetWidth));
     const top = Math.min(window.innerHeight - popover.offsetHeight - 12, rect.bottom + 7);
@@ -491,19 +488,7 @@
   $('#footer-add-row').addEventListener('click', () => addRow());
   $('#add-column-button').addEventListener('click', addColumn);
   $('#empty-add-column').addEventListener('click', addColumn);
-  $('#wrap-button').addEventListener('click', () => setOption('wrapText', !state.settings.wrapText));
-  $('#theme-button').addEventListener('click', event => {
-    const popover = $('#theme-popover');
-    popover.innerHTML = `<div class="popover-title">Theme</div>${Object.entries(themeNames).map(([key, name]) => `<button class="popover-option theme-menu-option ${state.settings.theme === key ? 'checked' : ''}" data-theme-choice="${key}"><i class="theme-menu-swatch theme-${key}"></i><span>${name}</span><span class="check-mark"></span></button>`).join('')}`;
-    openPopover('theme-popover', event.currentTarget);
-  });
-  $('#theme-popover').addEventListener('click', event => {
-    const choice = event.target.closest('[data-theme-choice]');
-    if (!choice) return;
-    setTheme(choice.dataset.themeChoice);
-    $('#theme-popover').classList.add('hidden');
-    $('#theme-button').setAttribute('aria-expanded', 'false');
-  });
+  $('#wrap-menu').addEventListener('change', event => setOption('wrapText', event.target.checked));
   $('#theme-picker').addEventListener('click', event => { const choice = event.target.closest('[data-theme-choice]'); if (choice) setTheme(choice.dataset.themeChoice); });
   $('#settings-button').addEventListener('click', () => $('#settings-overlay').classList.remove('hidden'));
   $('#more-button').addEventListener('click', event => openPopover('more-popover', event.currentTarget));
@@ -516,7 +501,6 @@
   $('#columns-popover').addEventListener('click', event => { const item = event.target.closest('[data-toggle-column]'); if (item) { toggleColumn(Number(item.dataset.toggleColumn)); $('#columns-button').click(); } });
   $('#auto-width-toggle').addEventListener('change', event => setOption('autoWidth', event.target.checked));
   $('#auto-height-toggle').addEventListener('change', event => setOption('autoHeight', event.target.checked));
-  $('#wrap-toggle').addEventListener('change', event => setOption('wrapText', event.target.checked));
   $('#row-numbers-toggle').addEventListener('change', event => setOption('showRowNumbers', event.target.checked));
   $('#row-height-range').addEventListener('input', event => {
     state.settings.rowHeight = Number(event.target.value);
@@ -542,10 +526,8 @@
     const close = event.target.closest('[data-close]');
     if (close) $(`#${close.dataset.close}`).classList.add('hidden');
     if (event.target.classList.contains('overlay')) event.target.classList.add('hidden');
-    if (!event.target.closest('.context-popover') && !event.target.closest('#more-button') && !event.target.closest('#view-options-button') && !event.target.closest('#columns-button') && !event.target.closest('#theme-button')) {
+    if (!event.target.closest('.context-popover') && !event.target.closest('#more-button') && !event.target.closest('#view-options-button') && !event.target.closest('#columns-button'))
       $$('.context-popover').forEach(item => item.classList.add('hidden'));
-      $('#theme-button').setAttribute('aria-expanded', 'false');
-    }
   });
 
   $('#table-head').addEventListener('click', event => {
@@ -643,7 +625,7 @@
 
   document.addEventListener('keydown', event => {
     const command = event.metaKey || event.ctrlKey;
-    if (event.key === 'Escape') { $$('.overlay').forEach(overlay => overlay.classList.add('hidden')); $$('.context-popover').forEach(popover => popover.classList.add('hidden')); $('#theme-button').setAttribute('aria-expanded', 'false'); }
+    if (event.key === 'Escape') { $$('.overlay').forEach(overlay => overlay.classList.add('hidden')); $$('.context-popover').forEach(popover => popover.classList.add('hidden')); }
     if (!command || document.activeElement === $('#source-editor')) return;
     const key = event.key.toLowerCase();
     if (key === 'z' && !event.shiftKey) { event.preventDefault(); undo(); }
