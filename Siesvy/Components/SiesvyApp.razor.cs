@@ -257,6 +257,14 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     private string HeaderTooltip(int index, (string Label, string Name) type) =>
         $"{Table.Columns[index]} · {type.Name}. Click to sort; double-click the name to rename. Drag the right edge to resize; double-click it to autofit.";
 
+    private static bool IsNumericValue(string value)
+    {
+        var normalized = value.Trim();
+        if (normalized.EndsWith('%')) normalized = normalized[..^1].TrimEnd();
+        normalized = normalized.TrimStart('$', '€', '£', '¥').TrimStart();
+        return decimal.TryParse(normalized, NumberStyles.Currency | NumberStyles.Number, CultureInfo.InvariantCulture, out _);
+    }
+
     private (string Label, string Name) GetColumnType(int index)
     {
         var values = Table.Rows.Take(500).Select(row => row[index].Trim()).Where(value => value.Length > 0).ToArray();
@@ -265,7 +273,7 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
             || value.Equals("false", StringComparison.OrdinalIgnoreCase)
             || value.Equals("yes", StringComparison.OrdinalIgnoreCase)
             || value.Equals("no", StringComparison.OrdinalIgnoreCase))) return ("T/F", "Boolean");
-        if (values.All(value => decimal.TryParse(value, NumberStyles.Currency | NumberStyles.Number | NumberStyles.AllowPercent, CultureInfo.InvariantCulture, out _))) return ("123", "Number");
+        if (values.All(IsNumericValue)) return ("123", "Number");
         if (values.All(value => DateOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out _)
             || DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))) return ("DATE", "Date");
         return ("ABC", "Text");
@@ -517,9 +525,19 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         RefreshDerivedData();
     }
 
+    private async Task<bool> ConfirmDiscardAsync(string message)
+    {
+        try { return await JavaScript.InvokeAsync<bool>("confirm", message); }
+        catch (JSException exception)
+        {
+            AppDiagnostics.Write("Could not display the discard confirmation.", exception);
+            return false;
+        }
+    }
+
     private async Task OpenDocumentAsync()
     {
-        if (Dirty && !await JavaScript.InvokeAsync<bool>("confirm", "Discard unsaved changes and open another CSV?")) return;
+        if (Dirty && !await ConfirmDiscardAsync("Discard unsaved changes and open another CSV?")) return;
         try
         {
             var document = await Host.OpenAsync();
@@ -556,7 +574,7 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
 
     private async Task StartNew()
     {
-        if (Dirty && !await JavaScript.InvokeAsync<bool>("confirm", "Discard unsaved changes and start a new sheet?")) return;
+        if (Dirty && !await ConfirmDiscardAsync("Discard unsaved changes and start a new sheet?")) return;
         Table = new CsvTable(["Column 1"]);
         Settings = Settings with { HiddenColumns = [], ColumnWidths = [] };
         DocumentName = "Untitled.csv";
