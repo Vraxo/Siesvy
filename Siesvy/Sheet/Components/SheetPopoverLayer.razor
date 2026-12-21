@@ -5,6 +5,7 @@
         <button class="popover-option" @onclick="() => RunFileAction(NewSheet)">New sheet</button>
         <button class="popover-option" @onclick="() => RunFileAction(OpenCsv)">Open CSV…</button>
         <button class="popover-option" @onclick="() => RunFileAction(SaveCurrent)">Save</button>
+        <button class="popover-option" @onclick="() => RunFileAction(SaveAs)">Save as…</button>
     </div>
 }
 @if (Popover == "columns")
@@ -30,7 +31,6 @@
 @if (Popover == "more")
 {
     <div class="context-popover" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
-        <button class="popover-option" @onclick="() => SaveDocument.InvokeAsync(true)">Save as…</button>
         <button class="popover-option" @onclick="DownloadBlankCsv">Download blank CSV</button>
         <button class="popover-option" @onclick="RegisterAssociation">Set as a CSV app…</button>
         <button class="popover-option" @onclick="OpenShortcuts">Keyboard shortcuts…</button>
@@ -67,10 +67,10 @@
     [Parameter] public EventCallback NewSheet { get; set; }
     [Parameter] public EventCallback OpenCsv { get; set; }
     [Parameter] public EventCallback SaveCurrent { get; set; }
+    [Parameter] public EventCallback SaveAs { get; set; }
     [Parameter] public EventCallback ClosePopover { get; set; }
     [Parameter] public EventCallback<int> ToggleColumn { get; set; }
     [Parameter] public EventCallback<DocumentSidecar> UpdateSetting { get; set; }
-    [Parameter] public EventCallback<bool> SaveDocument { get; set; }
     [Parameter] public EventCallback DownloadBlankCsv { get; set; }
     [Parameter] public EventCallback RegisterAssociation { get; set; }
     [Parameter] public EventCallback OpenShortcuts { get; set; }
