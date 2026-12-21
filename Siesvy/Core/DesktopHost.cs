@@ -1,6 +1,8 @@
 using Photino.NET;
+using Siesvy.Documents;
+using Siesvy.RecentFiles;
 
-namespace Siesvy;
+namespace Siesvy.Core;
 
 internal sealed class DesktopHost(string preferencesDirectory, string? initialPath)
 {

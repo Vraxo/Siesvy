@@ -1,6 +1,7 @@
-using Siesvy;
+using Siesvy.Documents;
+using Siesvy.Sheet;
 
-namespace Siesvy.Components;
+namespace Siesvy.Sheet.Components;
 
 internal sealed record SheetSnapshot(
     CsvTable Table,

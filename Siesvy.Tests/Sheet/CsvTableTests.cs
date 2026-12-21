@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Siesvy;
+using Siesvy.Sheet;
 using Xunit;
 
 namespace Siesvy.Tests;

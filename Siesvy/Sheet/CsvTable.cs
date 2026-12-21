@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Siesvy;
+namespace Siesvy.Sheet;
 
 public sealed class CsvTable
 {

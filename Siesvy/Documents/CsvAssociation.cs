@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 
-namespace Siesvy;
+namespace Siesvy.Documents;
 
 internal static class CsvAssociation
 {

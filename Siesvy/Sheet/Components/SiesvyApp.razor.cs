@@ -3,9 +3,11 @@ using System.Text;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
-using Siesvy;
+using Siesvy.Core;
+using Siesvy.Documents;
+using Siesvy.Sheet;
 
-namespace Siesvy.Components;
+namespace Siesvy.Sheet.Components;
 
 public partial class SiesvyApp : ComponentBase, IAsyncDisposable
 {
