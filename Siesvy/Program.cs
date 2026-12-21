@@ -22,6 +22,11 @@ internal static class Program
             return CsvAssociation.Unregister();
 
         var initialPath = args.FirstOrDefault(argument => !argument.StartsWith("-", StringComparison.Ordinal));
+        var preferencesDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Siesvy");
+        if (string.IsNullOrWhiteSpace(initialPath))
+            initialPath = LastOpenedDocumentStore.Load(preferencesDirectory);
+
         var application = new PhotinoApplication { ShutdownMode = PhotinoShutdownMode.OnMainWindowClose };
         var window = new PhotinoWindow()
             .SetTitle("Siesvy · CSV Studio")
@@ -67,6 +72,7 @@ internal static class Program
                             var csv = root.GetProperty("csv").GetString() ?? string.Empty;
                             var settings = ReadSettings(root);
                             await CsvDocumentStore.SaveAsync(path, csv, settings);
+                            LastOpenedDocumentStore.Save(preferencesDirectory, path);
                             window.SetTitle($"{Path.GetFileName(path)} · Siesvy");
                             Send(new { type = "saved", path, sidecar = CsvDocumentStore.GetSidecarPath(path) });
                         }
@@ -99,6 +105,7 @@ internal static class Program
         {
             var fullPath = Path.GetFullPath(path);
             var (csv, settings) = await CsvDocumentStore.LoadAsync(fullPath);
+            LastOpenedDocumentStore.Save(preferencesDirectory, fullPath);
             Send(new { type = "loaded", path = fullPath, csv, settings });
             window.SetTitle($"{Path.GetFileName(fullPath)} · Siesvy");
         }
