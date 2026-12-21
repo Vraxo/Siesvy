@@ -1,5 +1,5 @@
 <div id="siesvy-root" class="app-shell theme-@Settings.Theme @(Settings.WrapText ? "wrap-text" : null) @(Settings.AutoHeight ? "auto-height-enabled" : null)" style="@AppStyle" tabindex="-1" @onkeydown="HandleKeyDown">
-    <SheetMenu Popover="@Popover" TogglePopover="@HandleMenuPopover" OpenPopover="@HandleOpenMenuPopover" />
+    <SheetMenu Popover="@Popover" TogglePopover="@HandleMenuPopover" />
 
     <div class="workspace" @onclick="ClosePopover">
         <main class="main-content">
