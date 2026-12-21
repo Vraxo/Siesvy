@@ -464,6 +464,9 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         SetPopover("column", args);
     }
 
+    private void HandleMenuPopover((string Name, MouseEventArgs Args) request) =>
+        TogglePopover(request.Name, request.Args);
+
     private void TogglePopover(string popover, MouseEventArgs args)
     {
         if (Popover == popover) { Popover = string.Empty; return; }
@@ -591,9 +594,17 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         Popover = string.Empty;
     }
 
-    private void OpenSettings() => SettingsOpen = true;
+    private void OpenSettings()
+    {
+        Popover = string.Empty;
+        SettingsOpen = true;
+    }
 
-    private void OpenShortcuts() => ShortcutsOpen = true;
+    private void OpenShortcuts()
+    {
+        Popover = string.Empty;
+        ShortcutsOpen = true;
+    }
 
     private void CloseSource() => SourceOpen = false;
 

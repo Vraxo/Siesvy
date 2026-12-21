@@ -16,6 +16,6 @@
     [Parameter] public string SourceText { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> SourceTextChanged { get; set; }
     [Parameter] public string SourceError { get; set; } = string.Empty;
-    [Parameter] public Action Close { get; set; } = default!;
-    [Parameter] public Func<Task> Apply { get; set; } = default!;
+    [Parameter] public EventCallback Close { get; set; }
+    [Parameter] public EventCallback Apply { get; set; }
 }
