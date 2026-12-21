@@ -266,7 +266,7 @@ svg {
   border-radius: 4px;
   background: transparent;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1;
   white-space: nowrap;
   transition: background 0.08s, color 0.08s;
