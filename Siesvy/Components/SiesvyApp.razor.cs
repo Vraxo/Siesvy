@@ -22,16 +22,8 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         "SV-1055,Casey Nguyen,casey.nguyen@example.com,Paid,88.00,2026-03-15"
     ]);
 
-    private static readonly (string Key, string Name)[] ThemeOptions =
-    [
-        ("monokai-pro", "Monokai Pro"),
-        ("monokai-spectrum", "Spectrum"),
-        ("twilight", "Twilight"),
-        ("paper", "Paper")
-    ];
-
-    private static readonly string[] ColumnPalette =
-    ["#ff6188", "#fc9867", "#ffd866", "#a9dc76", "#78dce8", "#ab9df2"];
+    private static readonly string[] SupportedThemes = ["monokai-pro", "monokai-spectrum", "twilight", "paper"];
+    private static readonly string[] ColumnPalette = ["#ff6188", "#fc9867", "#ffd866", "#a9dc76", "#78dce8", "#ab9df2"];
 
     [Inject] private DesktopHost Host { get; set; } = default!;
     [Inject] private IJSRuntime JavaScript { get; set; } = default!;
@@ -181,7 +173,7 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
 
     private static DocumentSidecar SanitizeSettings(DocumentSidecar settings) => settings with
     {
-        Theme = ThemeOptions.Any(option => option.Key == settings.Theme) ? settings.Theme : "monokai-pro",
+        Theme = SupportedThemes.Contains(settings.Theme, StringComparer.Ordinal) ? settings.Theme : "monokai-pro",
         HiddenColumns = settings.HiddenColumns.Where(index => index >= 0).Distinct().ToList(),
         ColumnWidths = settings.ColumnWidths.Where(pair => pair.Key >= 0).ToDictionary(pair => pair.Key, pair => Math.Clamp(pair.Value, 90, 1000)),
         RowHeight = Math.Clamp(settings.RowHeight, 24, 120)
@@ -484,8 +476,6 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
 
     private void ClosePopover() => Popover = string.Empty;
 
-    private static void StopBubble() { }
-
     private void HandleKeyDown(KeyboardEventArgs args)
     {
         if (args.Key == "Escape")
@@ -598,6 +588,20 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         SourceOpen = true;
         Popover = string.Empty;
     }
+
+    private void OpenSettings() => SettingsOpen = true;
+
+    private void OpenShortcuts() => ShortcutsOpen = true;
+
+    private void CloseSource() => SourceOpen = false;
+
+    private void CloseSettings() => SettingsOpen = false;
+
+    private void CloseShortcuts() => ShortcutsOpen = false;
+
+    private void SetSourceText(string value) => SourceText = value;
+
+    private void SetEditingColumnName(string value) => EditingColumnName = value;
 
     private async Task ApplySourceAsync()
     {

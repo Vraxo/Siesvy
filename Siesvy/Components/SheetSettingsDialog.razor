@@ -1,0 +1,43 @@
+@if (IsOpen)
+{
+    <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title" @onclick="Close">
+        <div class="settings-panel" @onclick="StopBubble" @onclick:stopPropagation="true">
+            <div class="panel-top"><div><span class="panel-eyebrow">SETTINGS</span><h2 id="settings-title">Sheet settings</h2></div><button class="icon-button close-button" aria-label="Close" @onclick="Close">×</button></div>
+            <p class="panel-description">These preferences travel with this CSV in its <code>.siesvy.json</code> sidecar.</p>
+            <div class="setting-group">
+                <div><strong>Display</strong><p>Fine-tune how the sheet fits your screen.</p></div>
+                <label class="setting-row"><span><b>Auto-fit column width</b><small>Size columns to fit their content</small></span><input type="checkbox" checked="@Settings.AutoWidth" @onchange="args => UpdateSetting(Settings with { AutoWidth = IsChecked(args) })" /><i class="switch"></i></label>
+                <label class="setting-row"><span><b>Auto-fit row height</b><small>Expand rows when content wraps</small></span><input type="checkbox" checked="@Settings.AutoHeight" @onchange="args => UpdateSetting(Settings with { AutoHeight = IsChecked(args) })" /><i class="switch"></i></label>
+                <label class="setting-row"><span><b>Show row numbers</b><small>Keep a quick reference at the left</small></span><input type="checkbox" checked="@Settings.ShowRowNumbers" @onchange="args => UpdateSetting(Settings with { ShowRowNumbers = IsChecked(args) })" /><i class="switch"></i></label>
+                <label class="range-setting"><span><b>Row height</b><small>Compact to comfortable</small></span><input type="range" min="24" max="64" step="2" value="@Settings.RowHeight" @oninput="args => UpdateRowHeight(args.Value?.ToString())" /><output>@Settings.RowHeight px</output></label>
+            </div>
+            <div class="setting-group"><div><strong>Theme</strong><p>Column colors also apply to cell values.</p></div><div class="theme-picker">
+                @foreach (var theme in ThemeOptions)
+                {
+                    <button class="theme-choice theme-@theme.Key @(Settings.Theme == theme.Key ? "active" : null)" @onclick="() => UpdateSetting(Settings with { Theme = theme.Key })"><i></i>@theme.Name</button>
+                }
+            </div></div>
+            <div class="panel-actions"><span class="settings-saved">@(HasDocumentPath ? "Saved with this file" : "Applies to this sheet")</span><button class="button button-primary" @onclick="Close">Done</button></div>
+        </div>
+    </div>
+}
+
+@code {
+    private static void StopBubble() { }
+    private static readonly (string Key, string Name)[] ThemeOptions =
+    [
+        ("monokai-pro", "Monokai Pro"),
+        ("monokai-spectrum", "Spectrum"),
+        ("twilight", "Twilight"),
+        ("paper", "Paper")
+    ];
+
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter, EditorRequired] public DocumentSidecar Settings { get; set; } = default!;
+    [Parameter] public bool HasDocumentPath { get; set; }
+    [Parameter] public Action<DocumentSidecar> UpdateSetting { get; set; } = default!;
+    [Parameter] public Action<string?> UpdateRowHeight { get; set; } = default!;
+    [Parameter] public Action Close { get; set; } = default!;
+
+    private static bool IsChecked(ChangeEventArgs args) => args.Value is bool value && value;
+}

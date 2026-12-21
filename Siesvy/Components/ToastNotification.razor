@@ -1,0 +1,9 @@
+@if (!string.IsNullOrEmpty(Message))
+{
+    <div class="toast-region" aria-live="polite"><div class="toast @Kind">@Message</div></div>
+}
+
+@code {
+    [Parameter] public string Message { get; set; } = string.Empty;
+    [Parameter] public string Kind { get; set; } = string.Empty;
+}

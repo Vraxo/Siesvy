@@ -1,0 +1,25 @@
+<footer class="statusbar" aria-label="Document status">
+    <div class="statusbar-left">
+        <button class="statusbar-add-row" @onclick="AddRow"><span>＋</span>Add row</button>
+        <span class="statusbar-divider"></span>
+        <span class="document-name" title="@DocumentName">@DocumentName</span>
+        @if (Dirty) { <span class="dirty-dot active" title="Unsaved changes"></span> }
+        <span class="selection-status">@SelectionSummary</span>
+    </div>
+    <div class="statusbar-right">
+        <span class="dataset-status">@DatasetSummary</span>
+        <span class="statusbar-divider"></span>
+        <span class="sync-state @(Dirty ? "is-unsaved" : null)"><i></i><span>@SaveStatus</span></span>
+        <span>CSV · UTF-8</span><span>@CsvByteCount.ToString("N0", CultureInfo.InvariantCulture) B</span>
+    </div>
+</footer>
+
+@code {
+    [Parameter] public string DocumentName { get; set; } = string.Empty;
+    [Parameter] public bool Dirty { get; set; }
+    [Parameter] public string SelectionSummary { get; set; } = string.Empty;
+    [Parameter] public string DatasetSummary { get; set; } = string.Empty;
+    [Parameter] public string SaveStatus { get; set; } = string.Empty;
+    [Parameter] public int CsvByteCount { get; set; }
+    [Parameter] public Action AddRow { get; set; } = default!;
+}

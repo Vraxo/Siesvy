@@ -1,217 +1,41 @@
 <div id="siesvy-root" class="app-shell theme-@Settings.Theme @(Settings.WrapText ? "wrap-text" : null)" style="@AppStyle" tabindex="-1" @onclick="ClosePopover" @onkeydown="HandleKeyDown">
-    <nav class="menu-bar" aria-label="Main menu" @onclick="StopBubble" @onclick:stopPropagation="true">
-        <div class="menu-bar-left menu-group" aria-label="File">
-            <button class="menu-action" @onclick="StartNew"><span class="menu-action-icon menu-plus">＋</span><span>New sheet</span></button>
-            <button class="menu-action" @onclick="OpenDocumentAsync"><svg viewBox="0 0 20 20"><path d="M2.5 5.5h6l1.7 2h7.3v8.8H2.5zM2.5 7.5V4h5l1.5 1.5" /></svg><span>Open CSV</span></button>
-            <button class="menu-action menu-action-primary" @onclick="SaveCurrentDocumentAsync"><svg viewBox="0 0 20 20"><path d="M4 3.5h10l2 2v11H4zM7 3.5v5h6v-5M7 16.5v-5h6v5" /></svg><span>Save</span></button>
-        </div>
-        <span class="menu-divider"></span>
-        <div class="menu-actions menu-group menu-edit-group" aria-label="Edit">
-            <button class="menu-action" disabled="@(!_undoHistory.Any())" title="Undo · Ctrl Z" @onclick="Undo"><svg viewBox="0 0 20 20"><path d="M7.5 6 3.7 9.5l3.8 3.5M4 9.5h7a5 5 0 0 1 5 5" /></svg><span>Undo</span></button>
-            <button class="menu-action" disabled="@(!_redoHistory.Any())" title="Redo · Ctrl Shift Z" @onclick="Redo"><svg viewBox="0 0 20 20"><path d="m12.5 6 3.8 3.5-3.8 3.5M16 9.5H9a5 5 0 0 0-5 5" /></svg><span>Redo</span></button>
-            <button class="menu-action" @onclick="AddRow"><span class="menu-action-icon menu-plus">＋</span><span>Add row</span></button>
-            <button class="menu-action" @onclick="AddColumn"><span class="menu-action-icon menu-plus">＋</span><span>Add column</span></button>
-        </div>
-        <span class="menu-divider"></span>
-        <div class="menu-actions menu-group menu-secondary-group" aria-label="More tools">
-            <button class="menu-action" title="Show or hide columns" @onclick='args => TogglePopover("columns", args)'><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14M7 3v14M13 3v14" /></svg><span>Columns</span><span class="menu-count">@Table.ColumnCount</span></button>
-            <button class="menu-action" @onclick="OpenSource"><svg viewBox="0 0 20 20"><path d="m7.2 5-4 5 4 5M12.8 5l4 5-4 5M11.3 3.5l-2.6 13" /></svg><span>CSV source</span></button>
-            <button class="menu-action" @onclick='args => TogglePopover("view", args)'><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14M7 3v4M12 8v4M9 13v4" /></svg><span>View</span></button>
-            <button class="menu-action" title="Settings" @onclick="() => SettingsOpen = true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3" /><path d="M10 2.5v2m0 11v2m7.5-7.5h-2m-11 0h-2m12.8-5.3-1.4 1.4m-7.8 7.8-1.4 1.4m10.6 0-1.4-1.4m-7.8-7.8L5.7 5.7" /></svg><span>Settings</span></button>
-            <button class="menu-action" title="More actions" @onclick='args => TogglePopover("more", args)'><svg viewBox="0 0 20 20"><circle cx="4" cy="10" r="1" /><circle cx="10" cy="10" r="1" /><circle cx="16" cy="10" r="1" /></svg><span>More</span></button>
-        </div>
-    </nav>
+    <SheetMenu ColumnCount="@Table.ColumnCount" CanUndo="@_undoHistory.Any()" CanRedo="@_redoHistory.Any()"
+               NewSheet="@StartNew" OpenCsv="@OpenDocumentAsync" Save="@SaveCurrentDocumentAsync"
+               Undo="@Undo" Redo="@Redo" AddRow="@AddRow" AddColumn="@AddColumn"
+               OpenSource="@OpenSource" OpenSettings="@OpenSettings" TogglePopover="@TogglePopover" />
 
     <div class="workspace">
         <main class="main-content">
-            <div class="toolbar">
-                <div class="toolbar-left">
-                    <div class="search-box"><svg viewBox="0 0 20 20"><circle cx="8.8" cy="8.8" r="5.6" /><path d="m13 13 4 4" /></svg><input type="search" placeholder="Find in sheet…" aria-label="Find in sheet" value="@SearchQuery" @oninput="OnSearchChanged" /><kbd>⌘ F</kbd></div>
-                </div>
-            </div>
-
-            <section class="grid-card" aria-label="CSV data table">
-                @if (Table.ColumnCount == 0)
-                {
-                    <div class="empty-state"><div class="empty-mark"><span></span><span></span><span></span></div><h2>Empty sheet</h2><p>Add a column or open a CSV file.</p><button class="button button-primary" @onclick="AddColumn">＋ Add your first column</button></div>
-                }
-                else
-                {
-                    <div class="table-scroll" id="table-scroll">
-                        <table id="data-table" style="@TableStyle">
-                            <colgroup id="column-widths">
-                                @if (Settings.ShowRowNumbers) { <col style="width:45px" /> }
-                                @foreach (var column in VisibleColumnIndices)
-                                {
-                                    <col data-column-width="@column" style="@ColumnStyle(column)" />
-                                }
-                                <col style="width:38px" />
-                            </colgroup>
-                            <thead id="table-head">
-                                <tr>
-                                    @if (Settings.ShowRowNumbers) { <th class="row-number-head">#</th> }
-                                    @foreach (var column in VisibleColumnIndices)
-                                    {
-                                        var type = GetColumnType(column);
-                                        var heading = Table.Columns[column];
-                                        <th data-column="@column" title="@HeaderTooltip(column, type)" @oncontextmenu="args => ShowColumnMenu(args, column)" @oncontextmenu:preventDefault="true">
-                                            <div class="header-wrap">
-                                                <i class="header-color" style="background:@ColumnColor(column)"></i>
-                                                @if (EditingColumnIndex == column)
-                                                {
-                                                    <input class="header-editor" @bind="EditingColumnName" @bind:event="oninput" @onblur="() => CommitColumnRename()" @onkeydown="HandleRenameKey" />
-                                                }
-                                                else
-                                                {
-                                                    <span class="header-name" @onclick="() => SortColumn(column)" @ondblclick="() => BeginRenameColumn(column)">@(heading)@(SortGlyph(column))</span>
-                                                    <span class="header-type" title="@type.Name" aria-label="@type.Name">@type.Label</span>
-                                                }
-                                                <span class="header-menu">
-                                                    <button title="Move left" disabled="@(column == 0)" @onclick="() => MoveColumn(column, column - 1)" @onclick="StopBubble" @onclick:stopPropagation="true">‹</button>
-                                                    <button title="Move right" disabled="@(column == Table.ColumnCount - 1)" @onclick="() => MoveColumn(column, column + 1)" @onclick="StopBubble" @onclick:stopPropagation="true">›</button>
-                                                    <button class="delete-column" title="Delete column" disabled="@(Table.ColumnCount <= 1)" @onclick="() => DeleteColumn(column)" @onclick="StopBubble" @onclick:stopPropagation="true">×</button>
-                                                </span>
-                                                <span class="column-resize-handle" data-resize-column="@column" role="separator" aria-orientation="vertical" aria-valuemin="90" aria-valuemax="1000" aria-valuenow="@ColumnWidth(column)" aria-label="Resize @heading" tabindex="0" title="Drag to resize · double-click or press Home to autofit · arrow keys adjust"></span>
-                                            </div>
-                                        </th>
-                                    }
-                                    <th class="add-head"><button title="Add column" @onclick="AddColumn">＋</button></th>
-                                </tr>
-                            </thead>
-                            <tbody id="table-body">
-                                <Virtualize Items="VisibleRows" Context="visibleRow" ItemSize="@((float)Settings.RowHeight)" SpacerElement="tr">
-                                    <tr @key="visibleRow" class="@(Settings.AutoHeight ? "auto-height" : null)" data-original-row="@visibleRow" @oncontextmenu="args => ShowRowMenu(args, visibleRow)" @oncontextmenu:preventDefault="true">
-                                        @if (Settings.ShowRowNumbers) { <td class="row-number">@(visibleRow + 1)</td> }
-                                        @foreach (var column in VisibleColumnIndices)
-                                        {
-                                            var cell = Table.GetCell(visibleRow, column);
-                                            <td class="@(IsSelected(visibleRow, column) ? "selected-cell" : null)" style="--column-ink:@ColumnColor(column)">
-                                                <textarea class="cell-input" data-row="@visibleRow" data-column="@column" rows="@(Settings.AutoHeight ? CellRows(cell) : 1)" wrap="@(Settings.WrapText ? "soft" : "off")" aria-label="@Table.Columns[column], row @(visibleRow + 1)" spellcheck="false" @onfocus="() => SelectCell(visibleRow, column)" @onchange="args => ChangeCell(visibleRow, column, args.Value?.ToString())">@cell</textarea>
-                                            </td>
-                                        }
-                                        <td class="row-end"></td>
-                                    </tr>
-                                </Virtualize>
-                            </tbody>
-                        </table>
-                    </div>
-                }
-            </section>
+            <SheetToolbar SearchQuery="@SearchQuery" SearchChanged="OnSearchChanged" />
+            <SheetGrid Table="@Table" Settings="@Settings" VisibleColumnIndices="@VisibleColumnIndices"
+                       VisibleRows="@VisibleRows" TableStyle="@TableStyle" EditingColumnIndex="@EditingColumnIndex"
+                       EditingColumnName="@EditingColumnName" ColumnStyle="@ColumnStyle" ColumnColor="@ColumnColor"
+                       SortGlyph="@SortGlyph" GetColumnType="@GetColumnType" HeaderTooltip="@HeaderTooltip"
+                       IsSelected="@IsSelected" CellRows="@CellRows" ColumnWidth="@ColumnWidth"
+                       AddColumn="@AddColumn" SortColumn="@SortColumn" BeginRenameColumn="@BeginRenameColumn"
+                       CommitColumnRename="@CommitColumnRename" HandleRenameKey="@HandleRenameKey"
+                       MoveColumn="@MoveColumn" DeleteColumn="@DeleteColumn" ShowColumnMenu="@ShowColumnMenu"
+                       SelectCell="@SelectCell" ChangeCell="@ChangeCell" ShowRowMenu="@ShowRowMenu"
+                       EditingColumnNameChanged="@SetEditingColumnName" />
         </main>
     </div>
 
-    <footer class="statusbar" aria-label="Document status">
-        <div class="statusbar-left">
-            <button class="statusbar-add-row" @onclick="AddRow"><span>＋</span>Add row</button>
-            <span class="statusbar-divider"></span>
-            <span class="document-name" title="@DocumentName">@DocumentName</span>
-            @if (Dirty) { <span class="dirty-dot active" title="Unsaved changes"></span> }
-            <span class="selection-status">@SelectionSummary</span>
-        </div>
-        <div class="statusbar-right">
-            <span class="dataset-status">@DatasetSummary</span>
-            <span class="statusbar-divider"></span>
-            <span class="sync-state @(Dirty ? "is-unsaved" : null)"><i></i><span>@SaveStatus</span></span>
-            <span>CSV · UTF-8</span><span>@CsvByteCount.ToString("N0", CultureInfo.InvariantCulture) B</span>
-        </div>
-    </footer>
+    <SheetStatusBar DocumentName="@DocumentName" Dirty="@Dirty" SelectionSummary="@SelectionSummary"
+                    DatasetSummary="@DatasetSummary" SaveStatus="@SaveStatus" CsvByteCount="@CsvByteCount"
+                    AddRow="@AddRow" />
 
-    @if (Popover == "columns")
-    {
-        <div class="context-popover" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
-            <div class="popover-title">Visible columns</div>
-            @foreach (var pair in Table.Columns.Select((name, index) => (name, index)))
-            {
-                <button class="popover-option @(Settings.HiddenColumns.Contains(pair.index) ? null : "checked")" @onclick="() => ToggleColumn(pair.index)"><span class="column-option-color" style="color:@ColumnColor(pair.index)">●</span>@pair.name<span class="check-mark"></span></button>
-            }
-        </div>
-    }
-    @if (Popover == "view")
-    {
-        <div class="context-popover view-popover" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
-            <div class="popover-title">View options</div>
-            <label class="popover-option view-option"><input type="checkbox" checked="@Settings.WrapText" @onchange="args => UpdateSetting(Settings with { WrapText = IsChecked(args) })" /><span>Wrap cell content</span></label>
-            <label class="popover-option view-option"><input type="checkbox" checked="@Settings.AutoWidth" @onchange="args => UpdateSetting(Settings with { AutoWidth = IsChecked(args) })" /><span>Auto-fit column widths</span></label>
-            <label class="popover-option view-option"><input type="checkbox" checked="@Settings.AutoHeight" @onchange="args => UpdateSetting(Settings with { AutoHeight = IsChecked(args) })" /><span>Auto-fit row heights</span></label>
-            <label class="popover-option view-option"><input type="checkbox" checked="@Settings.ShowRowNumbers" @onchange="args => UpdateSetting(Settings with { ShowRowNumbers = IsChecked(args) })" /><span>Show row numbers</span></label>
-        </div>
-    }
-    @if (Popover == "more")
-    {
-        <div class="context-popover" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
-            <button class="popover-option" @onclick="() => SaveDocumentAsync(true)">Save as…</button>
-            <button class="popover-option" @onclick="DownloadBlankCsv">Download blank CSV</button>
-            <button class="popover-option" @onclick="RegisterAssociation">Set as a CSV app…</button>
-            <button class="popover-option" @onclick="() => ShortcutsOpen = true">Keyboard shortcuts…</button>
-            <button class="popover-option" @onclick="ShowAbout">About Siesvy</button>
-        </div>
-    }
-    @if (Popover == "row")
-    {
-        <div class="context-popover" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
-            <button class="popover-option" disabled="@(ContextRow <= 0)" @onclick="() => MoveRow(ContextRow, ContextRow - 1)">Move row up</button>
-            <button class="popover-option" disabled="@(ContextRow >= Table.RowCount - 1)" @onclick="() => MoveRow(ContextRow, ContextRow + 1)">Move row down</button>
-            <button class="popover-option column-delete-option" @onclick="() => DeleteRow(ContextRow)">Delete row</button>
-        </div>
-    }
-    @if (Popover == "column")
-    {
-        <div class="context-popover" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
-            <button class="popover-option" @onclick="() => BeginRenameColumn(ContextColumn)">Rename column</button>
-            <button class="popover-option" disabled="@(ContextColumn <= 0)" @onclick="() => MoveColumn(ContextColumn, ContextColumn - 1)">Move left</button>
-            <button class="popover-option" disabled="@(ContextColumn >= Table.ColumnCount - 1)" @onclick="() => MoveColumn(ContextColumn, ContextColumn + 1)">Move right</button>
-            <button class="popover-option column-delete-option" disabled="@(Table.ColumnCount <= 1)" @onclick="() => DeleteColumn(ContextColumn)">Delete column</button>
-        </div>
-    }
+    <SheetPopoverLayer Popover="@Popover" PopoverPosition="@PopoverPosition" Table="@Table" Settings="@Settings"
+                       ContextRow="@ContextRow" ContextColumn="@ContextColumn" ColumnColor="@ColumnColor"
+                       ToggleColumn="@ToggleColumn" UpdateSetting="@UpdateSetting" SaveDocument="@SaveDocumentAsync"
+                       DownloadBlankCsv="@DownloadBlankCsv" RegisterAssociation="@RegisterAssociation"
+                       OpenShortcuts="@OpenShortcuts" ShowAbout="@ShowAbout" MoveRow="@MoveRow"
+                       DeleteRow="@DeleteRow" BeginRenameColumn="@BeginRenameColumn" MoveColumn="@MoveColumn"
+                       DeleteColumn="@DeleteColumn" />
 
-    @if (SourceOpen)
-    {
-        <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="source-title" @onclick="() => SourceOpen = false">
-            <div class="source-panel" @onclick="StopBubble" @onclick:stopPropagation="true">
-                <div class="source-heading"><h2 id="source-title">CSV source</h2><button class="icon-button close-button" aria-label="Close" @onclick="() => SourceOpen = false">×</button></div>
-                <textarea class="source-editor" spellcheck="false" aria-label="CSV source text" autocapitalize="off" autocomplete="off" autocorrect="off" @bind="SourceText" @bind:event="oninput"></textarea>
-                @if (!string.IsNullOrEmpty(SourceError)) { <div class="source-error visible" role="alert">@SourceError</div> }
-                <div class="source-actions"><button class="button button-quiet" @onclick="() => SourceOpen = false">Cancel</button><button class="button button-primary" @onclick="ApplySourceAsync">Apply changes</button></div>
-            </div>
-        </div>
-    }
-
-    @if (SettingsOpen)
-    {
-        <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title" @onclick="() => SettingsOpen = false">
-            <div class="settings-panel" @onclick="StopBubble" @onclick:stopPropagation="true">
-                <div class="panel-top"><div><span class="panel-eyebrow">SETTINGS</span><h2 id="settings-title">Sheet settings</h2></div><button class="icon-button close-button" aria-label="Close" @onclick="() => SettingsOpen = false">×</button></div>
-                <p class="panel-description">These preferences travel with this CSV in its <code>.siesvy.json</code> sidecar.</p>
-                <div class="setting-group">
-                    <div><strong>Display</strong><p>Fine-tune how the sheet fits your screen.</p></div>
-                    <label class="setting-row"><span><b>Auto-fit column width</b><small>Size columns to fit their content</small></span><input type="checkbox" checked="@Settings.AutoWidth" @onchange="args => UpdateSetting(Settings with { AutoWidth = IsChecked(args) })" /><i class="switch"></i></label>
-                    <label class="setting-row"><span><b>Auto-fit row height</b><small>Expand rows when content wraps</small></span><input type="checkbox" checked="@Settings.AutoHeight" @onchange="args => UpdateSetting(Settings with { AutoHeight = IsChecked(args) })" /><i class="switch"></i></label>
-                    <label class="setting-row"><span><b>Show row numbers</b><small>Keep a quick reference at the left</small></span><input type="checkbox" checked="@Settings.ShowRowNumbers" @onchange="args => UpdateSetting(Settings with { ShowRowNumbers = IsChecked(args) })" /><i class="switch"></i></label>
-                    <label class="range-setting"><span><b>Row height</b><small>Compact to comfortable</small></span><input type="range" min="24" max="64" step="2" value="@Settings.RowHeight" @oninput="args => UpdateRowHeight(args.Value?.ToString())" /><output>@Settings.RowHeight px</output></label>
-                </div>
-                <div class="setting-group"><div><strong>Theme</strong><p>Column colors also apply to cell values.</p></div><div class="theme-picker">
-                    @foreach (var theme in ThemeOptions)
-                    {
-                        <button class="theme-choice theme-@theme.Key @(Settings.Theme == theme.Key ? "active" : null)" @onclick="() => UpdateSetting(Settings with { Theme = theme.Key })"><i></i>@theme.Name</button>
-                    }
-                </div></div>
-                <div class="panel-actions"><span class="settings-saved">@(DocumentPath is null ? "Applies to this sheet" : "Saved with this file")</span><button class="button button-primary" @onclick="() => SettingsOpen = false">Done</button></div>
-            </div>
-        </div>
-    }
-
-    @if (ShortcutsOpen)
-    {
-        <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" @onclick="() => ShortcutsOpen = false">
-            <div class="settings-panel shortcuts-panel" @onclick="StopBubble" @onclick:stopPropagation="true"><div class="panel-top"><div><span class="panel-eyebrow">SHORTCUTS</span><h2 id="shortcuts-title">Keyboard shortcuts</h2></div><button class="icon-button close-button" aria-label="Close" @onclick="() => ShortcutsOpen = false">×</button></div>
-                <div class="shortcut-list"><div><span>Undo</span><kbd>⌘ Z</kbd></div><div><span>Redo</span><kbd>⌘ ⇧ Z</kbd></div><div><span>Save</span><kbd>⌘ S</kbd></div><div><span>Open CSV</span><kbd>⌘ O</kbd></div><div><span>New sheet</span><kbd>⌘ N</kbd></div><div><span>Find in sheet</span><kbd>⌘ F</kbd></div><div><span>Insert row below selection</span><kbd>⌘ ↵</kbd></div><div><span>Paste spreadsheet cells</span><kbd>⌘ V</kbd></div></div>
-                <div class="panel-actions"><span class="source-format">⌘ means Ctrl on Windows and Linux</span><button class="button button-primary" @onclick="() => ShortcutsOpen = false">Got it</button></div>
-            </div>
-        </div>
-    }
-
-    @if (!string.IsNullOrEmpty(ToastMessage))
-    {
-        <div class="toast-region" aria-live="polite"><div class="toast @ToastKind">@ToastMessage</div></div>
-    }
+    <CsvSourceDialog IsOpen="@SourceOpen" SourceText="@SourceText" SourceTextChanged="@SetSourceText"
+                     SourceError="@SourceError" Close="@CloseSource" Apply="@ApplySourceAsync" />
+    <SheetSettingsDialog IsOpen="@SettingsOpen" Settings="@Settings" HasDocumentPath="@(DocumentPath is not null)"
+                         UpdateSetting="@UpdateSetting" UpdateRowHeight="@UpdateRowHeight" Close="@CloseSettings" />
+    <KeyboardShortcutsDialog IsOpen="@ShortcutsOpen" Close="@CloseShortcuts" />
+    <ToastNotification Message="@ToastMessage" Kind="@ToastKind" />
 </div>
