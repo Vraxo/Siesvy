@@ -249,7 +249,7 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     private string SortGlyph(int index) => SortColumnIndex == index ? SortDirection == "asc" ? " ↑" : " ↓" : string.Empty;
 
     private string HeaderTooltip(int index, (string Label, string Name) type) =>
-        $"{Table.Columns[index]} · {type.Name}. Click to sort; double-click the name to rename. Drag the right edge to resize; double-click it to autofit.";
+        $"{Table.Columns[index]} · {type.Name}. Click to sort; double-click the name to rename; right-click for column actions. Drag the right edge to resize; double-click it to autofit.";
 
     private static bool IsNumericValue(string value)
     {
