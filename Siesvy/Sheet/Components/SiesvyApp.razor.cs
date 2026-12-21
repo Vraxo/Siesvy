@@ -549,6 +549,8 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
 
     private Task SaveCurrentDocumentAsync() => SaveDocumentAsync(saveAs: false);
 
+    private Task SaveAsDocumentAsync() => SaveDocumentAsync(saveAs: true);
+
     private async Task SaveDocumentAsync(bool saveAs)
     {
         try
