@@ -376,6 +376,22 @@
     if (hiddenItem && !state.settings.hiddenColumns.includes(to)) state.settings.hiddenColumns.push(to);
     setDirty(true); render();
   }
+  function beginRenameColumn(index) {
+    const header = $(`#table-head th[data-column="${index}"]`);
+    if (!header) return;
+    const name = state.columns[index];
+    const editor = document.createElement('input'); editor.className = 'header-editor'; editor.value = name;
+    const target = $('.header-wrap', header); target.innerHTML = ''; target.append(editor); editor.focus(); editor.select();
+    const commit = () => {
+      if (!editor.isConnected) return;
+      const value = editor.value.trim();
+      if (value !== state.columns[index]) { pushHistory(); state.columns[index] = value; setDirty(true); }
+      render();
+    };
+    editor.addEventListener('keydown', key => { if (key.key === 'Enter') editor.blur(); if (key.key === 'Escape') render(); });
+    editor.addEventListener('blur', commit, { once: true });
+  }
+
   function moveRow(from, to) {
     if (to < 0 || to >= state.rows.length || from === to) return;
     pushHistory();
@@ -543,18 +559,30 @@
     state.sort = { column: index, direction }; render();
   });
   $('#table-head').addEventListener('dblclick', event => {
-    const header = event.target.closest('th[data-column]'); if (!header || event.target.closest('.header-menu')) return;
-    const index = Number(header.dataset.column), name = state.columns[index];
-    const editor = document.createElement('input'); editor.className = 'header-editor'; editor.value = name;
-    const target = $('.header-wrap', header); target.innerHTML = ''; target.append(editor); editor.focus(); editor.select();
-    const commit = () => {
-      if (!editor.isConnected) return;
-      const value = editor.value.trim();
-      if (value !== state.columns[index]) { pushHistory(); state.columns[index] = value; setDirty(true); }
-      render();
-    };
-    editor.addEventListener('keydown', key => { if (key.key === 'Enter') editor.blur(); if (key.key === 'Escape') render(); });
-    editor.addEventListener('blur', commit, { once: true });
+    const header = event.target.closest('th[data-column]');
+    if (!header || event.target.closest('.header-menu') || event.target.closest('.header-editor')) return;
+    beginRenameColumn(Number(header.dataset.column));
+  });
+  $('#table-head').addEventListener('contextmenu', event => {
+    const header = event.target.closest('th[data-column]');
+    if (!header) return;
+    event.preventDefault();
+    const index = Number(header.dataset.column), popover = $('#column-context-popover');
+    popover.dataset.column = index;
+    popover.innerHTML = `<button class="popover-option" data-column-context-action="rename">Rename column</button><button class="popover-option" data-column-context-action="left" ${index === 0 ? 'disabled' : ''}>Move left</button><button class="popover-option" data-column-context-action="right" ${index === state.columns.length - 1 ? 'disabled' : ''}>Move right</button><button class="popover-option column-delete-option" data-column-context-action="delete" ${state.columns.length <= 1 ? 'disabled' : ''}>Delete column</button>`;
+    popover.classList.remove('hidden');
+    popover.style.left = `${Math.min(window.innerWidth - popover.offsetWidth - 12, Math.max(12, event.clientX))}px`;
+    popover.style.top = `${Math.min(window.innerHeight - popover.offsetHeight - 12, Math.max(12, event.clientY))}px`;
+  });
+  $('#column-context-popover').addEventListener('click', event => {
+    const action = event.target.closest('[data-column-context-action]');
+    if (!action || action.disabled) return;
+    const index = Number($('#column-context-popover').dataset.column);
+    $('#column-context-popover').classList.add('hidden');
+    if (action.dataset.columnContextAction === 'rename') beginRenameColumn(index);
+    else if (action.dataset.columnContextAction === 'left') moveColumn(index, index - 1);
+    else if (action.dataset.columnContextAction === 'right') moveColumn(index, index + 1);
+    else if (action.dataset.columnContextAction === 'delete') deleteColumn(index);
   });
 
   $('#table-body').addEventListener('focusin', event => {
