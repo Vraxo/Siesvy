@@ -1,9 +1,17 @@
-<div class="toolbar">
-    <div class="toolbar-left">
-        <div class="search-box"><svg viewBox="0 0 20 20"><circle cx="8.8" cy="8.8" r="5.6" /><path d="m13 13 4 4" /></svg><input type="search" placeholder="Find in sheet…" aria-label="Find in sheet" value="@SearchQuery" /><kbd>⌘ F</kbd></div>
+@if (IsOpen)
+{
+    <div class="find-panel" role="search" aria-label="Find in sheet">
+        <div class="search-box">
+            <svg viewBox="0 0 20 20"><circle cx="8.8" cy="8.8" r="5.6" /><path d="m13 13 4 4" /></svg>
+            <input type="search" placeholder="Find in sheet…" aria-label="Find in sheet" value="@SearchQuery" />
+            <kbd>Esc</kbd>
+        </div>
+        <button class="find-close" title="Close search" aria-label="Close search" @onclick="Close">×</button>
     </div>
-</div>
+}
 
 @code {
+    [Parameter] public bool IsOpen { get; set; }
     [Parameter] public string SearchQuery { get; set; } = string.Empty;
+    [Parameter] public EventCallback Close { get; set; }
 }

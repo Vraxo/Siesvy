@@ -12,6 +12,8 @@ internal sealed class DesktopHost(string preferencesDirectory, string? initialPa
 
     public void Attach(PhotinoWindow window) => _window = window;
 
+    public void SetTitle(string documentName) => Window.SetTitle($"{documentName} · Siesvy");
+
     public async Task<LoadedDocument?> OpenAsync(string? path = null, CancellationToken cancellationToken = default)
     {
         var selectedPath = path;

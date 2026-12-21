@@ -45,6 +45,10 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     private bool SettingsOpen { get; set; }
     private bool SourceOpen { get; set; }
     private bool ShortcutsOpen { get; set; }
+    private bool SearchOpen { get; set; }
+    private bool _focusSearchOnRender;
+    private List<OpenSheetTab> OpenTabs { get; } = [];
+    private Guid ActiveTabId { get; set; }
     private int? SelectedRow { get; set; }
     private int? SelectedColumn { get; set; }
     private int EditingColumnIndex { get; set; } = -1;
@@ -64,7 +68,7 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     private IJSObjectReference? _resizeModule;
     private DotNetObjectReference<SiesvyApp>? _selfReference;
     private CancellationTokenSource? _toastCancellation;
-    private CancellationTokenSource? _settingsCancellation;
+    private readonly Dictionary<string, CancellationTokenSource> _settingsCancellations = new(StringComparer.OrdinalIgnoreCase);
 
     private IReadOnlyList<int> VisibleColumnIndices =>
         Enumerable.Range(0, Table.ColumnCount).Where(index => !Settings.HiddenColumns.Contains(index)).ToArray();
@@ -128,20 +132,30 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         else LoadStarterSheet();
 
         RefreshDerivedData();
+        ActiveTabId = Guid.NewGuid();
+        OpenTabs.Add(CaptureActiveTab(ActiveTabId));
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
-        try
+        if (firstRender)
         {
-            _resizeModule = await JavaScript.InvokeAsync<IJSObjectReference>("import", "./columnResize.js");
-            _selfReference = DotNetObjectReference.Create(this);
-            await _resizeModule.InvokeVoidAsync("bind", "siesvy-root", _selfReference);
+            try
+            {
+                _resizeModule = await JavaScript.InvokeAsync<IJSObjectReference>("import", "./columnResize.js");
+                _selfReference = DotNetObjectReference.Create(this);
+                await _resizeModule.InvokeVoidAsync("bind", "siesvy-root", _selfReference);
+            }
+            catch (Exception exception)
+            {
+                AppDiagnostics.Write("Could not initialize column resizing and keyboard shortcuts.", exception);
+            }
         }
-        catch (Exception exception)
+
+        if (_focusSearchOnRender && _resizeModule is not null)
         {
-            AppDiagnostics.Write("Could not initialize column resizing and keyboard shortcuts.", exception);
+            _focusSearchOnRender = false;
+            await _resizeModule.InvokeVoidAsync("focusSearch");
         }
     }
 
@@ -165,6 +179,7 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         DocumentName = document.Name;
         DocumentPath = document.Path;
         Dirty = false;
+        SearchOpen = false;
         SearchQuery = string.Empty;
         SelectedRow = null;
         SelectedColumn = null;
@@ -173,6 +188,66 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         SortColumnIndex = null;
         Popover = string.Empty;
         RefreshDerivedData();
+    }
+
+    private OpenSheetTab CaptureActiveTab(Guid id) => new()
+    {
+        Id = id,
+        DocumentName = DocumentName,
+        DocumentPath = DocumentPath,
+        Table = Table.Clone(),
+        Settings = Settings,
+        Dirty = Dirty,
+        SortColumnIndex = SortColumnIndex,
+        SortDirection = SortDirection,
+        SelectedRow = SelectedRow,
+        SelectedColumn = SelectedColumn,
+        ColumnWidths = _columnWidths.ToDictionary(pair => pair.Key, pair => pair.Value),
+        UndoHistory = _undoHistory.ToList(),
+        RedoHistory = _redoHistory.ToList()
+    };
+
+    private void StoreActiveTab()
+    {
+        var index = OpenTabs.FindIndex(tab => tab.Id == ActiveTabId);
+        if (index >= 0) OpenTabs[index] = CaptureActiveTab(ActiveTabId);
+    }
+
+    private void SwitchTab(Guid id)
+    {
+        if (id == ActiveTabId) return;
+        var tab = OpenTabs.FirstOrDefault(openTab => openTab.Id == id);
+        if (tab is null) return;
+        StoreActiveTab();
+        ActivateTab(tab);
+    }
+
+    private void ActivateTab(OpenSheetTab tab)
+    {
+        ActiveTabId = tab.Id;
+        Table = tab.Table.Clone();
+        Settings = tab.Settings;
+        DocumentName = tab.DocumentName;
+        DocumentPath = tab.DocumentPath;
+        Dirty = tab.Dirty;
+        SortColumnIndex = tab.SortColumnIndex;
+        SortDirection = tab.SortDirection;
+        SelectedRow = tab.SelectedRow;
+        SelectedColumn = tab.SelectedColumn;
+        _columnWidths = tab.ColumnWidths.ToDictionary(pair => pair.Key, pair => pair.Value);
+        _undoHistory.Clear();
+        _undoHistory.AddRange(tab.UndoHistory);
+        _redoHistory.Clear();
+        _redoHistory.AddRange(tab.RedoHistory);
+        SearchOpen = false;
+        SearchQuery = string.Empty;
+        Popover = string.Empty;
+        EditingColumnIndex = -1;
+        SourceOpen = false;
+        SettingsOpen = false;
+        ShortcutsOpen = false;
+        RefreshDerivedData();
+        Host.SetTitle(DocumentName);
     }
 
     private static DocumentSidecar SanitizeSettings(DocumentSidecar settings) => settings with
@@ -550,13 +625,23 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
 
     private void HandleKeyDown(KeyboardEventArgs args)
     {
-        if (args.Key == "Escape")
+        if (args.Key != "Escape") return;
+        if (SearchOpen)
         {
-            Popover = string.Empty;
-            SourceOpen = false;
-            SettingsOpen = false;
-            ShortcutsOpen = false;
+            CloseSearch();
+            return;
         }
+        Popover = string.Empty;
+        SourceOpen = false;
+        SettingsOpen = false;
+        ShortcutsOpen = false;
+    }
+
+    private void CloseSearch()
+    {
+        SearchOpen = false;
+        SearchQuery = string.Empty;
+        RebuildVisibleRows();
     }
 
     private async Task HandleKeyboardShortcut(string key, bool shift)
@@ -599,12 +684,22 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
 
     private async Task OpenDocumentAsync()
     {
-        if (Dirty && !await ConfirmDiscardAsync("Discard unsaved changes and open another CSV?")) return;
         try
         {
             var document = await Host.OpenAsync();
             if (document is null) return;
+            var existing = OpenTabs.FirstOrDefault(tab => PathsEqual(tab.DocumentPath, document.Path));
+            if (existing is not null)
+            {
+                SwitchTab(existing.Id);
+                ShowToast($"{existing.DocumentName} selected", "success");
+                return;
+            }
+
+            StoreActiveTab();
             await LoadDocumentAsync(document);
+            ActiveTabId = Guid.NewGuid();
+            OpenTabs.Add(CaptureActiveTab(ActiveTabId));
             ShowToast($"{DocumentName} opened", "success");
         }
         catch (Exception exception)
@@ -613,6 +708,9 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
             ShowToast($"Could not open CSV: {exception.Message}", "error");
         }
     }
+
+    private static bool PathsEqual(string? left, string right) =>
+        left is not null && string.Equals(Path.GetFullPath(left), Path.GetFullPath(right), StringComparison.OrdinalIgnoreCase);
 
     private Task SaveCurrentDocumentAsync() => SaveDocumentAsync(saveAs: false);
 
@@ -627,6 +725,7 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
             DocumentPath = path;
             DocumentName = Path.GetFileName(path);
             Dirty = false;
+            StoreActiveTab();
             ShowToast($"Saved {DocumentName}", "success");
         }
         catch (Exception exception)
@@ -636,23 +735,60 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         }
     }
 
-    private async Task StartNew()
+    private Task StartNew()
     {
-        if (Dirty && !await ConfirmDiscardAsync("Discard unsaved changes and start a new sheet?")) return;
+        StoreActiveTab();
         Table = new CsvTable(["Column 1"]);
         Settings = Settings with { HiddenColumns = [], ColumnWidths = [] };
-        DocumentName = "Untitled.csv";
+        DocumentName = NewUntitledDocumentName();
         DocumentPath = null;
         Dirty = false;
+        SearchOpen = false;
         SearchQuery = string.Empty;
         SortColumnIndex = null;
+        SortDirection = "asc";
         SelectedRow = null;
         SelectedColumn = null;
+        EditingColumnIndex = -1;
         _columnWidths.Clear();
         _undoHistory.Clear();
         _redoHistory.Clear();
+        Popover = string.Empty;
+        ActiveTabId = Guid.NewGuid();
         RefreshDerivedData();
+        OpenTabs.Add(CaptureActiveTab(ActiveTabId));
+        Host.SetTitle(DocumentName);
         ShowToast("Fresh sheet created", "success");
+        return Task.CompletedTask;
+    }
+
+    private string NewUntitledDocumentName()
+    {
+        var name = "Untitled.csv";
+        var suffix = 2;
+        while (OpenTabs.Any(tab => tab.DocumentName.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            name = $"Untitled {suffix++}.csv";
+        return name;
+    }
+
+    private async Task CloseTabAsync(Guid id)
+    {
+        var tab = OpenTabs.FirstOrDefault(openTab => openTab.Id == id);
+        if (tab is null) return;
+        var isDirty = tab.Id == ActiveTabId ? Dirty : tab.Dirty;
+        if (isDirty && !await ConfirmDiscardAsync($"Close unsaved changes to {tab.DocumentName}?")) return;
+
+        var index = OpenTabs.IndexOf(tab);
+        OpenTabs.RemoveAt(index);
+        if (tab.Id != ActiveTabId) return;
+        SearchOpen = false;
+        SearchQuery = string.Empty;
+        if (OpenTabs.Count == 0)
+        {
+            await StartNew();
+            return;
+        }
+        ActivateTab(OpenTabs[Math.Min(index, OpenTabs.Count - 1)]);
     }
 
     private void OpenSource()
@@ -723,25 +859,34 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     private void ScheduleSettingsSave()
     {
         if (DocumentPath is null) return;
-        _settingsCancellation?.Cancel();
-        _settingsCancellation?.Dispose();
-        _settingsCancellation = new CancellationTokenSource();
         var path = DocumentPath;
-        var settings = Settings;
-        _ = SaveSettingsAfterDelay(path, settings, _settingsCancellation.Token);
+        if (_settingsCancellations.TryGetValue(path, out var previous))
+        {
+            previous.Cancel();
+            previous.Dispose();
+        }
+        var cancellation = new CancellationTokenSource();
+        _settingsCancellations[path] = cancellation;
+        _ = SaveSettingsAfterDelay(path, Settings, cancellation);
     }
 
-    private async Task SaveSettingsAfterDelay(string? path, DocumentSidecar settings, CancellationToken cancellationToken)
+    private async Task SaveSettingsAfterDelay(string path, DocumentSidecar settings, CancellationTokenSource cancellation)
     {
         try
         {
-            await Task.Delay(220, cancellationToken);
-            if (path is not null) await Host.SaveSettingsAsync(path, settings, cancellationToken);
+            await Task.Delay(220, cancellation.Token);
+            await Host.SaveSettingsAsync(path, settings, cancellation.Token);
         }
         catch (OperationCanceledException) { }
         catch (Exception exception)
         {
             AppDiagnostics.Write("Could not persist document settings.", exception);
+        }
+        finally
+        {
+            if (_settingsCancellations.TryGetValue(path, out var current) && ReferenceEquals(current, cancellation))
+                _settingsCancellations.Remove(path);
+            cancellation.Dispose();
         }
     }
 
@@ -874,8 +1019,19 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     });
 
     [JSInvokable]
+    public Task OpenSearch() => InvokeAsync(() =>
+    {
+        SearchOpen = true;
+        SearchQuery = string.Empty;
+        RebuildVisibleRows();
+        _focusSearchOnRender = true;
+        StateHasChanged();
+    });
+
+    [JSInvokable]
     public Task Search(string query) => InvokeAsync(() =>
     {
+        if (!SearchOpen) return;
         SearchQuery = query;
         RebuildVisibleRows();
         StateHasChanged();
@@ -910,8 +1066,12 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     {
         _toastCancellation?.Cancel();
         _toastCancellation?.Dispose();
-        _settingsCancellation?.Cancel();
-        _settingsCancellation?.Dispose();
+        foreach (var cancellation in _settingsCancellations.Values)
+        {
+            cancellation.Cancel();
+            cancellation.Dispose();
+        }
+        _settingsCancellations.Clear();
         if (_resizeModule is not null)
         {
             try

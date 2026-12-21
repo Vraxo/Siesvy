@@ -7,12 +7,11 @@ export function bind(headerId, dotnet) {
   let activeResize = null;
   let resizeFrame = 0;
   let searchTimer = 0;
-  const searchInput = root.querySelector(".search-box input");
-  const search = () => {
+  const scheduleSearch = (query) => {
     window.clearTimeout(searchTimer);
     searchTimer = window.setTimeout(() => {
       searchTimer = 0;
-      void dotnet.invokeMethodAsync("Search", searchInput.value);
+      void dotnet.invokeMethodAsync("Search", query);
     }, 120);
   };
   const textareaWidths = new WeakMap();
@@ -34,6 +33,11 @@ export function bind(headerId, dotnet) {
     if (!resizeFrame) resizeFrame = requestAnimationFrame(fitCellHeights);
   };
   const input = (event) => {
+    const searchInput = event.target.closest(".find-panel .search-box input");
+    if (searchInput) {
+      scheduleSearch(searchInput.value);
+      return;
+    }
     const textarea = event.target.closest(".cell-input");
     if (textarea) fitCellHeight(textarea);
   };
@@ -174,13 +178,13 @@ export function bind(headerId, dotnet) {
     const key = event.key.toLowerCase();
     if (key === "f") {
       event.preventDefault();
-      const search = document.querySelector(".search-box input");
-      search?.focus();
-      search?.select();
+      event.stopPropagation();
+      void dotnet.invokeMethodAsync("OpenSearch");
       return;
     }
     if (!["z", "y", "s", "o", "n", "enter"].includes(key)) return;
     event.preventDefault();
+    event.stopPropagation();
     void dotnet.invokeMethodAsync("KeyboardShortcut", key, event.shiftKey);
   };
 
@@ -209,7 +213,6 @@ export function bind(headerId, dotnet) {
   root.addEventListener("dblclick", doubleClick);
   root.addEventListener("keydown", keyDown);
   root.addEventListener("input", input);
-  searchInput?.addEventListener("input", search);
   root.querySelectorAll(".cell-input").forEach(observeCellTextarea);
   fitCellHeights();
   document.addEventListener("keydown", keyDown);
@@ -222,7 +225,6 @@ export function bind(headerId, dotnet) {
     root.removeEventListener("dblclick", doubleClick);
     root.removeEventListener("keydown", keyDown);
     root.removeEventListener("input", input);
-    searchInput?.removeEventListener("input", search);
     window.clearTimeout(searchTimer);
     document.removeEventListener("keydown", keyDown);
     document.removeEventListener("paste", paste);
@@ -231,6 +233,12 @@ export function bind(headerId, dotnet) {
     cellResizeObserver.disconnect();
     if (resizeFrame) cancelAnimationFrame(resizeFrame);
   });
+}
+
+export function focusSearch() {
+  const input = document.querySelector(".find-panel .search-box input");
+  input?.focus();
+  input?.select();
 }
 
 export function getMenuPosition(name) {
