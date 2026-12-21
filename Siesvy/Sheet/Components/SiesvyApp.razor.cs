@@ -57,8 +57,10 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     private List<int> _visibleRows = [];
     private Dictionary<int, int> _columnWidths = [];
     private Dictionary<int, int> _autoFitWidths = [];
-    private readonly List<SheetSnapshot> _undoHistory = [];
-    private readonly List<SheetSnapshot> _redoHistory = [];
+    private Dictionary<int, int> _autoFitLongestLengths = [];
+    private List<(string Label, string Name)> _columnTypes = [];
+    private readonly List<SheetHistoryEntry> _undoHistory = [];
+    private readonly List<SheetHistoryEntry> _redoHistory = [];
     private IJSObjectReference? _resizeModule;
     private DotNetObjectReference<SiesvyApp>? _selfReference;
     private CancellationTokenSource? _toastCancellation;
@@ -181,7 +183,7 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         RowHeight = Math.Clamp(settings.RowHeight, 24, 120)
     };
 
-    private void RefreshDerivedData()
+    private void RefreshDerivedData(bool recalculateAutoWidths = true, bool recalculateColumnTypes = true, bool recalculateCsvByteCount = true, bool rebuildVisibleRows = true)
     {
         _columnWidths = _columnWidths.Where(pair => pair.Key < Table.ColumnCount)
             .ToDictionary(pair => pair.Key, pair => pair.Value);
@@ -190,9 +192,10 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
             HiddenColumns = Settings.HiddenColumns.Where(index => index < Table.ColumnCount).Distinct().ToList(),
             ColumnWidths = _columnWidths.Where(pair => pair.Key < Table.ColumnCount).ToDictionary(pair => pair.Key, pair => pair.Value)
         };
-        RebuildVisibleRows();
-        RecalculateAutoWidths();
-        _csvByteCount = Encoding.UTF8.GetByteCount(Table.ToCsv());
+        if (rebuildVisibleRows) RebuildVisibleRows();
+        if (recalculateAutoWidths) RecalculateAutoWidths();
+        if (recalculateColumnTypes) RecalculateColumnTypes();
+        if (recalculateCsvByteCount) _csvByteCount = Encoding.UTF8.GetByteCount(Table.ToCsv());
     }
 
     private void RebuildVisibleRows()
@@ -231,16 +234,21 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
 
     private void RecalculateAutoWidths()
     {
-        var widths = new Dictionary<int, int>(Table.ColumnCount);
-        for (var column = 0; column < Table.ColumnCount; column++)
+        var longestLengths = Enumerable.Range(0, Table.ColumnCount)
+            .Select(column => Table.Columns[column].Length).ToArray();
+        foreach (var row in Table.Rows)
         {
-            var longest = Table.Columns[column].Length;
-            foreach (var row in Table.Rows)
-                longest = Math.Max(longest, row[column].Length);
-            widths[column] = Math.Clamp((int)Math.Ceiling(longest * 7.2 + 82), 130, 520);
+            for (var column = 0; column < Table.ColumnCount; column++)
+                longestLengths[column] = Math.Max(longestLengths[column], row[column].Length);
         }
-        _autoFitWidths = widths;
+        _autoFitLongestLengths = Enumerable.Range(0, Table.ColumnCount)
+            .ToDictionary(column => column, column => longestLengths[column]);
+        _autoFitWidths = longestLengths.Select((length, column) => (column, width: AutoFitWidth(length)))
+            .ToDictionary(item => item.column, item => item.width);
     }
+
+    private static int AutoFitWidth(int longest) =>
+        Math.Clamp((int)Math.Ceiling(longest * 7.2 + 82), 130, 520);
 
     private string ColumnStyle(int index) => Settings.AutoWidth || _columnWidths.ContainsKey(index) ? $"width:{ColumnWidth(index)}px" : "width:auto";
 
@@ -259,7 +267,15 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         return decimal.TryParse(normalized, NumberStyles.Currency | NumberStyles.Number, CultureInfo.InvariantCulture, out _);
     }
 
-    private (string Label, string Name) GetColumnType(int index)
+    private (string Label, string Name) GetColumnType(int index) =>
+        index < _columnTypes.Count ? _columnTypes[index] : CalculateColumnType(index);
+
+    private void RecalculateColumnTypes()
+    {
+        _columnTypes = Enumerable.Range(0, Table.ColumnCount).Select(CalculateColumnType).ToList();
+    }
+
+    private (string Label, string Name) CalculateColumnType(int index)
     {
         var values = Table.Rows.Take(500).Select(row => row[index].Trim()).Where(value => value.Length > 0).ToArray();
         if (values.Length == 0) return ("ABC", "Text");
@@ -282,24 +298,58 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
 
     private void SelectCell(int row, int column)
     {
+        if (SelectedRow == row && SelectedColumn == column) return;
         SelectedRow = row;
         SelectedColumn = column;
-    }
-
-    private void OnSearchChanged(ChangeEventArgs args)
-    {
-        SearchQuery = args.Value?.ToString() ?? string.Empty;
-        RebuildVisibleRows();
     }
 
     private void ChangeCell(int row, int column, string? value)
     {
         var next = value ?? string.Empty;
-        if (Table.GetCell(row, column) == next) return;
-        PushHistory();
+        var previous = Table.GetCell(row, column);
+        if (previous == next) return;
+        PushCellHistory(row, column, previous, next);
+        ApplyCellChange(row, column, next);
+    }
+
+    private void ApplyCellChange(int row, int column, string next)
+    {
+        var previous = Table.GetCell(row, column);
+        var query = SearchQuery.Trim();
+        var rowMatchedBefore = query.Length > 0 && Table.Rows[row].Any(cell =>
+            cell.Contains(query, StringComparison.CurrentCultureIgnoreCase));
         Table.SetCell(row, column, next);
         Dirty = true;
-        RefreshDerivedData();
+        UpdateAutoFitWidth(column, previous, next);
+        if (column < _columnTypes.Count && row < 500) _columnTypes[column] = CalculateColumnType(column);
+        else if (_columnTypes.Count != Table.ColumnCount) RecalculateColumnTypes();
+        _csvByteCount += CsvFieldByteCount(next) - CsvFieldByteCount(previous);
+        var rowMatchesAfter = query.Length > 0 && Table.Rows[row].Any(cell =>
+            cell.Contains(query, StringComparison.CurrentCultureIgnoreCase));
+        var rebuildVisibleRows = SortColumnIndex == column || rowMatchedBefore != rowMatchesAfter;
+        RefreshDerivedData(recalculateAutoWidths: false, recalculateColumnTypes: false,
+            recalculateCsvByteCount: false, rebuildVisibleRows: rebuildVisibleRows);
+    }
+
+    private void UpdateAutoFitWidth(int column, string previous, string next)
+    {
+        var longest = _autoFitLongestLengths.GetValueOrDefault(column, Table.Columns[column].Length);
+        if (next.Length > longest) longest = next.Length;
+        else if (previous.Length == longest && next.Length < previous.Length)
+        {
+            longest = Table.Columns[column].Length;
+            foreach (var row in Table.Rows)
+                longest = Math.Max(longest, row[column].Length);
+        }
+        _autoFitLongestLengths[column] = longest;
+        _autoFitWidths[column] = AutoFitWidth(longest);
+    }
+
+    private static int CsvFieldByteCount(string value)
+    {
+        var requiresQuotes = value.IndexOfAny([',', '"', '\r', '\n']) >= 0 || value != value.Trim();
+        var escapedQuoteBytes = value.Count(character => character == '"');
+        return Encoding.UTF8.GetByteCount(value) + escapedQuoteBytes + (requiresQuotes ? 2 : 0);
     }
 
     private void AddRow()
@@ -646,7 +696,6 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     private void UpdateSetting(DocumentSidecar settings)
     {
         Settings = SanitizeSettings(settings with { ColumnWidths = _columnWidths.ToDictionary(pair => pair.Key, pair => pair.Value) });
-        RecalculateAutoWidths();
         ScheduleSettingsSave();
     }
 
@@ -683,9 +732,20 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
 
     private void PushHistory()
     {
-        _undoHistory.Add(CaptureSnapshot());
-        if (_undoHistory.Count > 120) _undoHistory.RemoveAt(0);
+        AddUndoEntry(SheetHistoryEntry.ForSnapshot(CaptureSnapshot()));
         _redoHistory.Clear();
+    }
+
+    private void PushCellHistory(int row, int column, string previousValue, string nextValue)
+    {
+        AddUndoEntry(SheetHistoryEntry.ForCellChange(row, column, previousValue, nextValue));
+        _redoHistory.Clear();
+    }
+
+    private void AddUndoEntry(SheetHistoryEntry entry)
+    {
+        _undoHistory.Add(entry);
+        if (_undoHistory.Count > 120) _undoHistory.RemoveAt(0);
     }
 
     private SheetSnapshot CaptureSnapshot() => new(Table.Clone(), Settings, _columnWidths.ToDictionary(pair => pair.Key, pair => pair.Value), SortColumnIndex, SortDirection, SelectedRow, SelectedColumn);
@@ -706,19 +766,31 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     private void Undo()
     {
         if (_undoHistory.Count == 0) return;
-        _redoHistory.Add(CaptureSnapshot());
-        var snapshot = _undoHistory[^1];
+        var entry = _undoHistory[^1];
         _undoHistory.RemoveAt(_undoHistory.Count - 1);
-        RestoreSnapshot(snapshot);
+        if (entry.Snapshot is not null)
+        {
+            _redoHistory.Add(SheetHistoryEntry.ForSnapshot(CaptureSnapshot()));
+            RestoreSnapshot(entry.Snapshot);
+            return;
+        }
+        _redoHistory.Add(entry);
+        ApplyCellChange(entry.Row, entry.Column, entry.PreviousValue!);
     }
 
     private void Redo()
     {
         if (_redoHistory.Count == 0) return;
-        _undoHistory.Add(CaptureSnapshot());
-        var snapshot = _redoHistory[^1];
+        var entry = _redoHistory[^1];
         _redoHistory.RemoveAt(_redoHistory.Count - 1);
-        RestoreSnapshot(snapshot);
+        if (entry.Snapshot is not null)
+        {
+            AddUndoEntry(SheetHistoryEntry.ForSnapshot(CaptureSnapshot()));
+            RestoreSnapshot(entry.Snapshot);
+            return;
+        }
+        AddUndoEntry(entry);
+        ApplyCellChange(entry.Row, entry.Column, entry.NextValue!);
     }
 
     private void ShowToast(string message, string kind = "")
@@ -783,6 +855,14 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         _columnWidths[index] = AutoFitColumnWidth(index);
         Settings = Settings with { ColumnWidths = _columnWidths.ToDictionary(pair => pair.Key, pair => pair.Value) };
         ScheduleSettingsSave();
+        StateHasChanged();
+    });
+
+    [JSInvokable]
+    public Task Search(string query) => InvokeAsync(() =>
+    {
+        SearchQuery = query;
+        RebuildVisibleRows();
         StateHasChanged();
     });
 
