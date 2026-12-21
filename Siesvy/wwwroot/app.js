@@ -188,11 +188,41 @@
   }
   function escapeHtml(value) { return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]); }
 
+  function highlightSource(text) {
+    const output = [];
+    let field = '', column = 0, quoted = false;
+    const flushField = () => {
+      output.push(`<span style="color:${columnColor(column)}">${escapeHtml(field)}</span>`);
+      field = '';
+    };
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (quoted) {
+        field += ch;
+        if (ch === '"') {
+          if (text[i + 1] === '"') field += text[++i];
+          else quoted = false;
+        }
+      } else if (ch === '"' && field.length === 0) {
+        field += ch; quoted = true;
+      } else if (ch === ',') {
+        flushField(); output.push('<span class="source-delimiter">,</span>'); column++;
+      } else if (ch === '\r' || ch === '\n') {
+        flushField();
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        output.push('\n'); column = 0;
+      } else field += ch;
+    }
+    flushField();
+    $('#source-highlight').innerHTML = output.join('');
+  }
+
   function applyTheme() {
     const theme = themeNames[state.settings.theme] ? state.settings.theme : 'monokai-pro';
     state.settings.theme = theme;
     document.body.dataset.theme = theme;
     document.documentElement.style.setProperty('--row-height', `${state.settings.rowHeight}px`);
+    if ($('#source-editor')) highlightSource($('#source-editor').value);
     $('#theme-picker').innerHTML = Object.entries(themeNames).map(([key, name]) => `<button class="theme-choice theme-${key} ${theme === key ? 'active' : ''}" data-theme-choice="${key}"><i></i>${name}</button>`).join('');
   }
 
@@ -205,9 +235,9 @@
     $('#row-numbers-toggle').checked = state.settings.showRowNumbers;
     $('#row-height-range').value = state.settings.rowHeight;
     $('#row-height-value').textContent = `${state.settings.rowHeight} px`;
-    $('#auto-width-menu').classList.toggle('checked', state.settings.autoWidth);
-    $('#auto-height-menu').classList.toggle('checked', state.settings.autoHeight);
-    $('#row-numbers-menu').classList.toggle('checked', state.settings.showRowNumbers);
+    $('#auto-width-menu').checked = state.settings.autoWidth;
+    $('#auto-height-menu').checked = state.settings.autoHeight;
+    $('#row-numbers-menu').checked = state.settings.showRowNumbers;
   }
 
   function columnWidth(index) {
@@ -417,7 +447,8 @@
     toast(`${state.name} opened`, 'success');
   }
   function openSource() {
-    state.sourceBase = serializeCsv(); $('#source-editor').value = state.sourceBase; $('#source-error').textContent = '';
+    state.sourceBase = serializeCsv(); $('#source-editor').value = state.sourceBase; $('#source-error').textContent = ''; $('#source-error').classList.remove('visible');
+    highlightSource(state.sourceBase);
     $('#source-overlay').classList.remove('hidden'); $('#source-editor').focus();
   }
   function applySource() {
@@ -426,7 +457,7 @@
       pushHistory(); state.columns = parsed.columns; state.rows = parsed.rows;
       state.settings.hiddenColumns = state.settings.hiddenColumns.filter(index => index < state.columns.length);
       state.sort = null; state.selected = null; setDirty(true); render(); $('#source-overlay').classList.add('hidden'); toast('Source applied to the sheet', 'success');
-    } catch (error) { $('#source-error').textContent = error.message; }
+    } catch (error) { $('#source-error').textContent = error.message; $('#source-error').classList.add('visible'); }
   }
 
   function toast(message, kind = '') {
@@ -451,6 +482,11 @@
   $('#save-button').addEventListener('click', () => saveSheet());
   $('#source-button').addEventListener('click', openSource);
   $('#apply-source').addEventListener('click', applySource);
+  $('#source-editor').addEventListener('input', event => { highlightSource(event.target.value); $('#source-error').classList.remove('visible'); });
+  $('#source-editor').addEventListener('scroll', event => {
+    const highlight = $('#source-highlight');
+    highlight.scrollTop = event.target.scrollTop; highlight.scrollLeft = event.target.scrollLeft;
+  });
   $('#add-row-button').addEventListener('click', () => addRow());
   $('#footer-add-row').addEventListener('click', () => addRow());
   $('#add-column-button').addEventListener('click', addColumn);
@@ -488,9 +524,9 @@
     $('#row-height-value').textContent = `${state.settings.rowHeight} px`;
     rememberSettings();
   });
-  $('#auto-width-menu').addEventListener('click', () => setOption('autoWidth', !state.settings.autoWidth));
-  $('#auto-height-menu').addEventListener('click', () => setOption('autoHeight', !state.settings.autoHeight));
-  $('#row-numbers-menu').addEventListener('click', () => setOption('showRowNumbers', !state.settings.showRowNumbers));
+  $('#auto-width-menu').addEventListener('change', event => setOption('autoWidth', event.target.checked));
+  $('#auto-height-menu').addEventListener('change', event => setOption('autoHeight', event.target.checked));
+  $('#row-numbers-menu').addEventListener('change', event => setOption('showRowNumbers', event.target.checked));
   $('#search-input').addEventListener('input', event => { state.query = event.target.value; applySearch(); });
   $('#shortcuts-button').addEventListener('click', () => $('#shortcuts-overlay').classList.remove('hidden'));
   $('#save-as-option').addEventListener('click', () => { $('#more-popover').classList.add('hidden'); saveSheet(true); });

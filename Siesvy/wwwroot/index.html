@@ -57,7 +57,7 @@
   <div id="toast-region" class="toast-region" aria-live="polite"></div>
 
   <div class="overlay hidden" id="source-overlay" role="dialog" aria-modal="true" aria-labelledby="source-title">
-    <div class="source-panel"><div class="panel-top"><div><span class="panel-eyebrow">CSV SOURCE</span><h2 id="source-title">CSV source</h2></div><button class="icon-button close-button" data-close="source-overlay" aria-label="Close">×</button></div><p class="panel-description">Edit the underlying comma-separated text directly. Changes are applied to the sheet when you press Update sheet.</p><textarea id="source-editor" spellcheck="false" aria-label="CSV source text"></textarea><div id="source-error" class="source-error"></div><div class="panel-actions"><span class="source-format"><span></span> UTF-8 · RFC 4180</span><div><button class="button button-quiet" data-close="source-overlay">Cancel</button><button class="button button-primary" id="apply-source">Update sheet</button></div></div></div>
+    <div class="source-panel"><div class="source-heading"><h2 id="source-title">CSV source</h2><button class="icon-button close-button" data-close="source-overlay" aria-label="Close">×</button></div><div class="source-editor-wrap"><pre id="source-highlight" aria-hidden="true"></pre><textarea id="source-editor" spellcheck="false" aria-label="CSV source text" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div><div id="source-error" class="source-error" role="alert"></div><div class="source-actions"><button class="button button-quiet" data-close="source-overlay">Cancel</button><button class="button button-primary" id="apply-source">Apply changes</button></div></div>
   </div>
 
   <div class="overlay hidden" id="settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title">
@@ -86,11 +86,11 @@
     <button class="popover-option" data-row-action="down">Move row down</button>
     <button class="popover-option" data-row-action="delete">Delete row</button>
   </div>
-  <div class="context-popover hidden" id="view-popover">
+  <div class="context-popover view-popover hidden" id="view-popover">
     <div class="popover-title">View options</div>
-    <button class="popover-option" id="auto-width-menu">Auto-fit column widths <span class="check-mark"></span></button>
-    <button class="popover-option" id="auto-height-menu">Auto-fit row heights <span class="check-mark"></span></button>
-    <button class="popover-option" id="row-numbers-menu">Show row numbers <span class="check-mark"></span></button>
+    <label class="popover-option view-option"><input type="checkbox" id="auto-width-menu"><span>Auto-fit column widths</span></label>
+    <label class="popover-option view-option"><input type="checkbox" id="auto-height-menu"><span>Auto-fit row heights</span></label>
+    <label class="popover-option view-option"><input type="checkbox" id="row-numbers-menu"><span>Show row numbers</span></label>
   </div>
   <div class="context-popover hidden" id="more-popover">
     <button class="popover-option" id="save-as-option">Save as…</button>
