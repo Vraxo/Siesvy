@@ -21,13 +21,10 @@
       <div class="menu-actions">
         <button class="menu-action" id="undo-button" title="Undo · Ctrl Z"><svg viewBox="0 0 20 20"><path d="M7.5 6 3.7 9.5l3.8 3.5M4 9.5h7a5 5 0 0 1 5 5"/></svg><span>Undo</span></button>
         <button class="menu-action" id="redo-button" title="Redo · Ctrl Shift Z"><svg viewBox="0 0 20 20"><path d="m12.5 6 3.8 3.5-3.8 3.5M16 9.5H9a5 5 0 0 0-5 5"/></svg><span>Redo</span></button>
-        <button class="menu-action" id="wrap-button" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 9h8a3 3 0 0 1 0 6H9m0 0 2.5-2.5M9 15l2.5 2.5M3 13h3"/></svg><span>Wrap</span></button>
-        <button class="menu-action" id="theme-button" aria-haspopup="true" aria-expanded="false"><span class="theme-swatch"></span><span>Theme</span><svg class="menu-chevron" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></button>
         <button class="menu-action" id="source-button"><svg viewBox="0 0 20 20"><path d="m7.2 5-4 5 4 5M12.8 5l4 5-4 5M11.3 3.5l-2.6 13"/></svg><span>Source</span></button>
         <button class="menu-action menu-action-primary" id="save-button"><svg viewBox="0 0 20 20"><path d="M4 3.5h10l2 2v11H4zM7 3.5v5h6v-5M7 16.5v-5h6v5"/></svg><span>Save</span></button>
         <button class="menu-action" id="more-button" title="More actions"><svg viewBox="0 0 20 20"><circle cx="4" cy="10" r="1"/><circle cx="10" cy="10" r="1"/><circle cx="16" cy="10" r="1"/></svg><span>More</span></button>
         <button class="menu-action" id="settings-button" title="Settings"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3"/><path d="M10 2.5v2m0 11v2m7.5-7.5h-2m-11 0h-2m12.8-5.3-1.4 1.4m-7.8 7.8-1.4 1.4m10.6 0-1.4-1.4m-7.8-7.8L5.7 5.7"/></svg><span>Settings</span></button>
-        <button class="menu-action" id="shortcuts-button"><span class="menu-action-icon shortcut-glyph">⌘</span><span>Shortcuts</span></button>
       </div>
     </nav>
 
@@ -45,12 +42,24 @@
         <section class="grid-card" aria-label="CSV data table">
           <div class="table-scroll" id="table-scroll"><table id="data-table"><colgroup id="column-widths"></colgroup><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
           <div id="empty-state" class="empty-state hidden"><div class="empty-mark"><span></span><span></span><span></span></div><h2>Empty sheet</h2><p>Add a column or open a CSV file.</p><button class="button button-primary" id="empty-add-column">＋ Add your first column</button></div>
-          <div class="grid-footer"><button id="footer-add-row"><span>＋</span> Add row</button><div class="footer-right"><span class="sync-state"><i></i><span id="sync-label">Saved locally</span></span><span class="footer-sep"></span><span>CSV · UTF-8</span></div></div>
         </section>
       </main>
     </div>
 
-    <footer class="statusbar"><div><span id="document-name">Untitled.csv</span><span class="dirty-dot" id="dirty-dot" title="Unsaved changes"></span><span class="status-separator">·</span><span class="status-indicator"></span><span>Ready</span><span class="status-separator">/</span><span id="selection-status">Select a cell to get started</span></div><div class="statusbar-right"><span id="total-size">UTF-8</span><span class="status-separator">/</span><span id="visible-columns">6 of 6 columns</span></div></footer>
+    <footer class="statusbar" aria-label="Document status">
+      <div class="statusbar-left">
+        <button id="footer-add-row" class="statusbar-add-row"><span>＋</span>Add row</button>
+        <span class="statusbar-divider"></span>
+        <span id="document-name">Untitled.csv</span><span class="dirty-dot" id="dirty-dot" title="Unsaved changes"></span>
+        <span class="status-separator">·</span><span class="status-indicator"></span><span>Ready</span>
+        <span class="status-separator">/</span><span id="selection-status">Select a cell to get started</span>
+      </div>
+      <div class="statusbar-right">
+        <span class="sync-state"><i></i><span id="sync-label">Ready to save</span></span>
+        <span class="statusbar-divider"></span><span>CSV · UTF-8</span>
+        <span id="total-size">0 B</span><span id="visible-columns">6 of 6 columns</span>
+      </div>
+    </footer>
   </div>
 
   <input id="file-input" type="file" accept=".csv,text/csv,text/plain" hidden>
@@ -65,7 +74,6 @@
       <div class="setting-group"><div><strong>Display</strong><p>Fine-tune how the sheet fits your screen.</p></div>
         <label class="setting-row"><span><b>Auto-fit column width</b><small>Size columns to fit their content</small></span><input type="checkbox" id="auto-width-toggle"><i class="switch"></i></label>
         <label class="setting-row"><span><b>Auto-fit row height</b><small>Expand rows when content wraps</small></span><input type="checkbox" id="auto-height-toggle"><i class="switch"></i></label>
-        <label class="setting-row"><span><b>Wrap cell content</b><small>Show long values on multiple lines</small></span><input type="checkbox" id="wrap-toggle"><i class="switch"></i></label>
         <label class="setting-row"><span><b>Show row numbers</b><small>Keep a quick reference at the left</small></span><input type="checkbox" id="row-numbers-toggle"><i class="switch"></i></label>
         <label class="range-setting"><span><b>Row height</b><small>Compact to comfortable</small></span><input type="range" id="row-height-range" min="32" max="64" step="2"><output id="row-height-value">36 px</output></label>
       </div>
@@ -79,7 +87,6 @@
   </div>
 
   <div class="context-popover hidden" id="columns-popover"></div>
-  <div class="context-popover hidden" id="theme-popover"></div>
   <div class="context-popover hidden" id="row-popover">
     <div class="popover-title">Row actions</div>
     <button class="popover-option" data-row-action="up">Move row up</button>
@@ -88,6 +95,7 @@
   </div>
   <div class="context-popover view-popover hidden" id="view-popover">
     <div class="popover-title">View options</div>
+    <label class="popover-option view-option"><input type="checkbox" id="wrap-menu"><span>Wrap cell content</span></label>
     <label class="popover-option view-option"><input type="checkbox" id="auto-width-menu"><span>Auto-fit column widths</span></label>
     <label class="popover-option view-option"><input type="checkbox" id="auto-height-menu"><span>Auto-fit row heights</span></label>
     <label class="popover-option view-option"><input type="checkbox" id="row-numbers-menu"><span>Show row numbers</span></label>
@@ -96,6 +104,7 @@
     <button class="popover-option" id="save-as-option">Save as…</button>
     <button class="popover-option" id="download-template">Download blank CSV</button>
     <button class="popover-option" id="association-option">Set as a CSV app…</button>
+    <button class="popover-option" id="shortcuts-button">Keyboard shortcuts…</button>
     <button class="popover-option" id="about-option">About Siesvy</button>
   </div>
 
