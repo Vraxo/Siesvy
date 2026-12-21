@@ -1,0 +1,97 @@
+<section class="grid-card" aria-label="CSV data table">
+    @if (Table.ColumnCount == 0)
+    {
+        <div class="empty-state"><div class="empty-mark"><span></span><span></span><span></span></div><h2>Empty sheet</h2><p>Add a column or open a CSV file.</p><button class="button button-primary" @onclick="AddColumn">＋ Add your first column</button></div>
+    }
+    else
+    {
+        <div class="table-scroll" id="table-scroll">
+            <table id="data-table" style="@TableStyle">
+                <colgroup id="column-widths">
+                    @if (Settings.ShowRowNumbers) { <col style="width:45px" /> }
+                    @foreach (var column in VisibleColumnIndices)
+                    {
+                        <col data-column-width="@column" style="@ColumnStyle(column)" />
+                    }
+                    <col style="width:38px" />
+                </colgroup>
+                <thead id="table-head">
+                    <tr>
+                        @if (Settings.ShowRowNumbers) { <th class="row-number-head">#</th> }
+                        @foreach (var column in VisibleColumnIndices)
+                        {
+                            var type = GetColumnType(column);
+                            var heading = Table.Columns[column];
+                            <th data-column="@column" title="@HeaderTooltip(column, type)" @oncontextmenu="args => ShowColumnMenu(args, column)" @oncontextmenu:preventDefault="true">
+                                <div class="header-wrap">
+                                    <i class="header-color" style="background:@ColumnColor(column)"></i>
+                                    @if (EditingColumnIndex == column)
+                                    {
+                                        <input class="header-editor" value="@EditingColumnName" @oninput="args => EditingColumnNameChanged(args.Value?.ToString() ?? string.Empty)" @onblur="CommitColumnRename" @onkeydown="HandleRenameKey" />
+                                    }
+                                    else
+                                    {
+                                        <span class="header-name" @onclick="() => SortColumn(column)" @ondblclick="() => BeginRenameColumn(column)">@(heading)@(SortGlyph(column))</span>
+                                        <span class="header-type" title="@type.Name" aria-label="@type.Name">@type.Label</span>
+                                    }
+                                    <span class="header-menu">
+                                        <button title="Move left" disabled="@(column == 0)" @onclick="() => MoveColumn(column, column - 1)" @onclick:stopPropagation="true">‹</button>
+                                        <button title="Move right" disabled="@(column == Table.ColumnCount - 1)" @onclick="() => MoveColumn(column, column + 1)" @onclick:stopPropagation="true">›</button>
+                                        <button class="delete-column" title="Delete column" disabled="@(Table.ColumnCount <= 1)" @onclick="() => DeleteColumn(column)" @onclick:stopPropagation="true">×</button>
+                                    </span>
+                                    <span class="column-resize-handle" data-resize-column="@column" role="separator" aria-orientation="vertical" aria-valuemin="90" aria-valuemax="1000" aria-valuenow="@ColumnWidth(column)" aria-label="Resize @heading" tabindex="0" title="Drag to resize · double-click or press Home to autofit · arrow keys adjust"></span>
+                                </div>
+                            </th>
+                        }
+                        <th class="add-head"><button title="Add column" @onclick="AddColumn">＋</button></th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                    <Virtualize Items="VisibleRows" Context="visibleRow" ItemSize="@((float)Settings.RowHeight)" SpacerElement="tr">
+                        <tr @key="visibleRow" class="@(Settings.AutoHeight ? "auto-height" : null)" data-original-row="@visibleRow" @oncontextmenu="args => ShowRowMenu(args, visibleRow)" @oncontextmenu:preventDefault="true">
+                            @if (Settings.ShowRowNumbers) { <td class="row-number">@(visibleRow + 1)</td> }
+                            @foreach (var column in VisibleColumnIndices)
+                            {
+                                var cell = Table.GetCell(visibleRow, column);
+                                <td class="@(IsSelected(visibleRow, column) ? "selected-cell" : null)" style="--column-ink:@ColumnColor(column)">
+                                    <textarea class="cell-input" data-row="@visibleRow" data-column="@column" rows="@(Settings.AutoHeight ? CellRows(cell) : 1)" wrap="@(Settings.WrapText ? "soft" : "off")" aria-label="@Table.Columns[column], row @(visibleRow + 1)" spellcheck="false" @onfocus="() => SelectCell(visibleRow, column)" @onchange="args => ChangeCell(visibleRow, column, args.Value?.ToString())">@cell</textarea>
+                                </td>
+                            }
+                            <td class="row-end"></td>
+                        </tr>
+                    </Virtualize>
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public CsvTable Table { get; set; } = default!;
+    [Parameter, EditorRequired] public DocumentSidecar Settings { get; set; } = default!;
+    [Parameter] public IReadOnlyList<int> VisibleColumnIndices { get; set; } = [];
+    [Parameter] public List<int> VisibleRows { get; set; } = [];
+    [Parameter] public string TableStyle { get; set; } = string.Empty;
+    [Parameter] public int EditingColumnIndex { get; set; }
+    [Parameter] public string EditingColumnName { get; set; } = string.Empty;
+    [Parameter] public Func<int, string> ColumnStyle { get; set; } = default!;
+    [Parameter] public Func<int, string> ColumnColor { get; set; } = default!;
+    [Parameter] public Func<int, string> SortGlyph { get; set; } = default!;
+    [Parameter] public Func<int, (string Label, string Name)> GetColumnType { get; set; } = default!;
+    [Parameter] public Func<int, (string Label, string Name), string> HeaderTooltip { get; set; } = default!;
+    [Parameter] public Func<int, int, bool> IsSelected { get; set; } = default!;
+    [Parameter] public Func<string, int> CellRows { get; set; } = default!;
+    [Parameter] public Func<int, int> ColumnWidth { get; set; } = default!;
+    [Parameter] public Action AddColumn { get; set; } = default!;
+    [Parameter] public Action<int> SortColumn { get; set; } = default!;
+    [Parameter] public Action<int> BeginRenameColumn { get; set; } = default!;
+    [Parameter] public Action CommitColumnRename { get; set; } = default!;
+    [Parameter] public Func<KeyboardEventArgs, Task> HandleRenameKey { get; set; } = default!;
+    [Parameter] public Action<int, int> MoveColumn { get; set; } = default!;
+    [Parameter] public Action<int> DeleteColumn { get; set; } = default!;
+    [Parameter] public Action<MouseEventArgs, int> ShowColumnMenu { get; set; } = default!;
+    [Parameter] public Action<int, int> SelectCell { get; set; } = default!;
+    [Parameter] public Action<int, int, string?> ChangeCell { get; set; } = default!;
+    [Parameter] public Action<MouseEventArgs, int> ShowRowMenu { get; set; } = default!;
+    [Parameter] public Action<string> EditingColumnNameChanged { get; set; } = default!;
+}

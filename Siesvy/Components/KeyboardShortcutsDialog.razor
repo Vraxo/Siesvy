@@ -1,0 +1,16 @@
+@if (IsOpen)
+{
+    <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" @onclick="Close">
+        <div class="settings-panel shortcuts-panel" @onclick="StopBubble" @onclick:stopPropagation="true">
+            <div class="panel-top"><div><span class="panel-eyebrow">SHORTCUTS</span><h2 id="shortcuts-title">Keyboard shortcuts</h2></div><button class="icon-button close-button" aria-label="Close" @onclick="Close">×</button></div>
+            <div class="shortcut-list"><div><span>Undo</span><kbd>⌘ Z</kbd></div><div><span>Redo</span><kbd>⌘ ⇧ Z</kbd></div><div><span>Save</span><kbd>⌘ S</kbd></div><div><span>Open CSV</span><kbd>⌘ O</kbd></div><div><span>New sheet</span><kbd>⌘ N</kbd></div><div><span>Find in sheet</span><kbd>⌘ F</kbd></div><div><span>Insert row below selection</span><kbd>⌘ ↵</kbd></div><div><span>Paste spreadsheet cells</span><kbd>⌘ V</kbd></div></div>
+            <div class="panel-actions"><span class="source-format">⌘ means Ctrl on Windows and Linux</span><button class="button button-primary" @onclick="Close">Got it</button></div>
+        </div>
+    </div>
+}
+
+@code {
+    private static void StopBubble() { }
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public Action Close { get; set; } = default!;
+}

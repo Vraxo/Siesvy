@@ -1,0 +1,21 @@
+@if (IsOpen)
+{
+    <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="source-title" @onclick="Close">
+        <div class="source-panel" @onclick="StopBubble" @onclick:stopPropagation="true">
+            <div class="source-heading"><h2 id="source-title">CSV source</h2><button class="icon-button close-button" aria-label="Close" @onclick="Close">×</button></div>
+            <textarea class="source-editor" spellcheck="false" aria-label="CSV source text" autocapitalize="off" autocomplete="off" autocorrect="off" @bind="SourceText" @bind:event="oninput"></textarea>
+            @if (!string.IsNullOrEmpty(SourceError)) { <div class="source-error visible" role="alert">@SourceError</div> }
+            <div class="source-actions"><button class="button button-quiet" @onclick="Close">Cancel</button><button class="button button-primary" @onclick="Apply">Apply changes</button></div>
+        </div>
+    </div>
+}
+
+@code {
+    private static void StopBubble() { }
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public string SourceText { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> SourceTextChanged { get; set; }
+    [Parameter] public string SourceError { get; set; } = string.Empty;
+    [Parameter] public Action Close { get; set; } = default!;
+    [Parameter] public Func<Task> Apply { get; set; } = default!;
+}
