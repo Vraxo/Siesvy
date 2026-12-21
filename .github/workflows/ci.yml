@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NUGET_PACKAGES: ${{ github.workspace }}/artifacts/packages
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+
+      - name: Restore
+        run: dotnet restore Siesvy.slnx
+
+      - name: Build
+        run: dotnet build Siesvy.slnx --no-restore
+
+      - name: Test
+        run: |
+          set -o pipefail
+          dotnet test Siesvy.slnx --no-build \
+            --logger "trx;LogFileName=results.trx" \
+            --results-directory TestResults 2>&1 | tee test-output.txt
+
+      - name: Summarize test totals
+        if: always()
+        run: |
+          if [[ -f test-output.txt ]]; then
+            totals="$(grep -E '^(Passed!|Failed!|Passed:|Failed:|Skipped:|Total:|Total tests:)' test-output.txt | tr '\n' ' ' || true)"
+          else
+            totals="dotnet test did not run"
+          fi
+          echo "::notice::Test totals: ${totals:-none found}"
+          {
+            echo '### Test totals'
+            echo '```'
+            echo "${totals:-none found}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish test failures
+        if: failure() && hashFiles('test-output.txt') != ''
+        run: |
+          grep -E 'error|Failed |Assert|Expected|Actual|at Siesvy' test-output.txt \
+            | sed 's/^/::error::/' || true
+
+      - name: Upload test output
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: test-results
+          path: |
+            test-output.txt
+            TestResults/
+          if-no-files-found: ignore
+          retention-days: 7
