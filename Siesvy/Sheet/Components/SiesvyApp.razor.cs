@@ -467,6 +467,9 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     private void HandleMenuPopover((string Name, MouseEventArgs Args) request) =>
         TogglePopover(request.Name, request.Args);
 
+    private void HandleOpenMenuPopover((string Name, MouseEventArgs Args) request) =>
+        SetPopover(request.Name, request.Args);
+
     private void TogglePopover(string popover, MouseEventArgs args)
     {
         if (Popover == popover) { Popover = string.Empty; return; }
@@ -476,7 +479,8 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     private void SetPopover(string popover, MouseEventArgs args)
     {
         Popover = popover;
-        PopoverPosition = $"left:{Math.Max(8, args.ClientX)}px;top:{Math.Max(8, args.ClientY)}px";
+        var menuOffset = popover is "file" or "edit" or "insert" or "view" or "tools" or "help" or "columns" ? 20 : 0;
+        PopoverPosition = $"left:{Math.Max(8, args.ClientX)}px;top:{Math.Max(8, args.ClientY + menuOffset)}px";
     }
 
     private void ClosePopover() => Popover = string.Empty;

@@ -1,8 +1,5 @@
 <div id="siesvy-root" class="app-shell theme-@Settings.Theme @(Settings.WrapText ? "wrap-text" : null)" style="@AppStyle" tabindex="-1" @onkeydown="HandleKeyDown">
-    <SheetMenu Popover="@Popover" ColumnCount="@Table.ColumnCount" CanUndo="@_undoHistory.Any()" CanRedo="@_redoHistory.Any()"
-               Undo="@Undo" Redo="@Redo" AddRow="@AddRow" AddColumn="@AddColumn"
-               OpenSource="@OpenSource" OpenSettings="@OpenSettings" TogglePopover="@HandleMenuPopover"
-               ClosePopover="@ClosePopover" />
+    <SheetMenu Popover="@Popover" TogglePopover="@HandleMenuPopover" OpenPopover="@HandleOpenMenuPopover" />
 
     <div class="workspace" @onclick="ClosePopover">
         <main class="main-content">
@@ -29,7 +26,9 @@
     <SheetPopoverLayer Popover="@Popover" PopoverPosition="@PopoverPosition" Table="@Table" Settings="@Settings"
                        ContextRow="@ContextRow" ContextColumn="@ContextColumn" ColumnColor="@ColumnColor"
                        NewSheet="@StartNew" OpenCsv="@OpenDocumentAsync" SaveCurrent="@SaveCurrentDocumentAsync"
-                       SaveAs="@SaveAsDocumentAsync" ClosePopover="@ClosePopover"
+                       SaveAs="@SaveAsDocumentAsync" ClosePopover="@ClosePopover" TogglePopover="@HandleMenuPopover"
+                       CanUndo="@_undoHistory.Any()" CanRedo="@_redoHistory.Any()" Undo="@Undo" Redo="@Redo"
+                       AddRow="@AddRow" AddColumn="@AddColumn" OpenSource="@OpenSource" OpenSettings="@OpenSettings"
                        ToggleColumn="@ToggleColumn" UpdateSetting="@UpdateSetting"
                        DownloadBlankCsv="@DownloadBlankCsv" RegisterAssociation="@RegisterAssociation"
                        OpenShortcuts="@OpenShortcuts" ShowAbout="@ShowAbout"

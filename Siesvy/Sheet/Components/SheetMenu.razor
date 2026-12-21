@@ -1,43 +1,22 @@
-<nav class="menu-bar" aria-label="Main menu">
-    <div class="menu-bar-left menu-group" aria-label="File">
-        <button class="menu-action" title="File actions" aria-haspopup="menu" aria-expanded="@(Popover == "file")" @onclick='args => TogglePopover.InvokeAsync(("file", args))' @onclick:stopPropagation="true">
-            <span>File</span><svg class="menu-chevron" viewBox="0 0 20 20"><path d="m5 7.5 5 5 5-5" /></svg>
-        </button>
-    </div>
-    <span class="menu-divider"></span>
-    <div class="menu-actions menu-group menu-edit-group" aria-label="Edit">
-        <button class="menu-action" disabled="@(!CanUndo)" title="Undo · Ctrl Z" @onclick="() => InvokeAndClose(Undo)"><svg viewBox="0 0 20 20"><path d="M7.5 6 3.7 9.5l3.8 3.5M4 9.5h7a5 5 0 0 1 5 5" /></svg><span>Undo</span></button>
-        <button class="menu-action" disabled="@(!CanRedo)" title="Redo · Ctrl Shift Z" @onclick="() => InvokeAndClose(Redo)"><svg viewBox="0 0 20 20"><path d="m12.5 6 3.8 3.5-3.8 3.5M16 9.5H9a5 5 0 0 0-5 5" /></svg><span>Redo</span></button>
-        <button class="menu-action" @onclick="() => InvokeAndClose(AddRow)"><span class="menu-action-icon menu-plus">＋</span><span>Add row</span></button>
-        <button class="menu-action" @onclick="() => InvokeAndClose(AddColumn)"><span class="menu-action-icon menu-plus">＋</span><span>Add column</span></button>
-    </div>
-    <span class="menu-divider"></span>
-    <div class="menu-actions menu-group menu-secondary-group" aria-label="More tools">
-        <button class="menu-action" title="Show or hide columns" @onclick='args => TogglePopover.InvokeAsync(("columns", args))' @onclick:stopPropagation="true"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14M7 3v14M13 3v14" /></svg><span>Columns</span><span class="menu-count">@ColumnCount</span></button>
-        <button class="menu-action" @onclick="() => InvokeAndClose(OpenSource)"><svg viewBox="0 0 20 20"><path d="m7.2 5-4 5 4 5M12.8 5l4 5-4 5M11.3 3.5l-2.6 13" /></svg><span>CSV source</span></button>
-        <button class="menu-action" @onclick='args => TogglePopover.InvokeAsync(("view", args))' @onclick:stopPropagation="true"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14M7 3v4M12 8v4M9 13v4" /></svg><span>View</span></button>
-        <button class="menu-action" title="Settings" @onclick="() => InvokeAndClose(OpenSettings)"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3" /><path d="M10 2.5v2m0 11v2m7.5-7.5h-2m-11 0h-2m12.8-5.3-1.4 1.4m-7.8 7.8-1.4 1.4m10.6 0-1.4-1.4m-7.8-7.8L5.7 5.7" /></svg><span>Settings</span></button>
-        <button class="menu-action" title="More actions" @onclick='args => TogglePopover.InvokeAsync(("more", args))' @onclick:stopPropagation="true"><svg viewBox="0 0 20 20"><circle cx="4" cy="10" r="1" /><circle cx="10" cy="10" r="1" /><circle cx="16" cy="10" r="1" /></svg><span>More</span></button>
-    </div>
+<nav class="menu-bar desktop-menu-bar" aria-label="Main menu">
+    <button class="desktop-menu-trigger @(Popover == "file" ? "active" : null)" aria-haspopup="menu" aria-expanded="@(Popover == "file")" @onclick='args => TogglePopover.InvokeAsync(("file", args))' @onclick:stopPropagation="true" @onmouseenter='args => SwitchMenu("file", args)'>File</button>
+    <button class="desktop-menu-trigger @(Popover == "edit" ? "active" : null)" aria-haspopup="menu" aria-expanded="@(Popover == "edit")" @onclick='args => TogglePopover.InvokeAsync(("edit", args))' @onclick:stopPropagation="true" @onmouseenter='args => SwitchMenu("edit", args)'>Edit</button>
+    <button class="desktop-menu-trigger @(Popover == "insert" ? "active" : null)" aria-haspopup="menu" aria-expanded="@(Popover == "insert")" @onclick='args => TogglePopover.InvokeAsync(("insert", args))' @onclick:stopPropagation="true" @onmouseenter='args => SwitchMenu("insert", args)'>Insert</button>
+    <button class="desktop-menu-trigger @(Popover == "view" ? "active" : null)" aria-haspopup="menu" aria-expanded="@(Popover == "view")" @onclick='args => TogglePopover.InvokeAsync(("view", args))' @onclick:stopPropagation="true" @onmouseenter='args => SwitchMenu("view", args)'>View</button>
+    <button class="desktop-menu-trigger @(Popover == "tools" ? "active" : null)" aria-haspopup="menu" aria-expanded="@(Popover == "tools")" @onclick='args => TogglePopover.InvokeAsync(("tools", args))' @onclick:stopPropagation="true" @onmouseenter='args => SwitchMenu("tools", args)'>Tools</button>
+    <button class="desktop-menu-trigger @(Popover == "help" ? "active" : null)" aria-haspopup="menu" aria-expanded="@(Popover == "help")" @onclick='args => TogglePopover.InvokeAsync(("help", args))' @onclick:stopPropagation="true" @onmouseenter='args => SwitchMenu("help", args)'>Help</button>
 </nav>
 
 @code {
     [Parameter] public string Popover { get; set; } = string.Empty;
-    [Parameter] public int ColumnCount { get; set; }
-    [Parameter] public bool CanUndo { get; set; }
-    [Parameter] public bool CanRedo { get; set; }
-    [Parameter] public EventCallback Undo { get; set; }
-    [Parameter] public EventCallback Redo { get; set; }
-    [Parameter] public EventCallback AddRow { get; set; }
-    [Parameter] public EventCallback AddColumn { get; set; }
-    [Parameter] public EventCallback OpenSource { get; set; }
-    [Parameter] public EventCallback OpenSettings { get; set; }
     [Parameter] public EventCallback<(string Name, MouseEventArgs Args)> TogglePopover { get; set; }
-    [Parameter] public EventCallback ClosePopover { get; set; }
+    [Parameter] public EventCallback<(string Name, MouseEventArgs Args)> OpenPopover { get; set; }
 
-    private async Task InvokeAndClose(EventCallback action)
-    {
-        await ClosePopover.InvokeAsync();
-        await action.InvokeAsync();
-    }
+    private Task SwitchMenu(string name, MouseEventArgs args) =>
+        IsTopLevelMenu(Popover) && Popover != name
+            ? OpenPopover.InvokeAsync((name, args))
+            : Task.CompletedTask;
+
+    private static bool IsTopLevelMenu(string name) =>
+        name is "file" or "edit" or "insert" or "view" or "tools" or "help" or "columns";
 }
