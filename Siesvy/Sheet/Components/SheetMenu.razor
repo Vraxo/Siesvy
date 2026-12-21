@@ -1,4 +1,4 @@
-<nav class="menu-bar desktop-menu-bar" aria-label="Main menu">
+<nav class="menu-bar desktop-menu-bar" aria-label="Main menu" @onclick="ClosePopover">
     <button class="desktop-menu-trigger @(Popover == "file" ? "active" : null)" data-menu-trigger="file" aria-haspopup="menu" aria-expanded="@(Popover == "file")" @onclick='args => TogglePopover.InvokeAsync(("file", args))' @onclick:stopPropagation="true">File</button>
     <button class="desktop-menu-trigger @(Popover == "edit" ? "active" : null)" data-menu-trigger="edit" aria-haspopup="menu" aria-expanded="@(Popover == "edit")" @onclick='args => TogglePopover.InvokeAsync(("edit", args))' @onclick:stopPropagation="true">Edit</button>
     <button class="desktop-menu-trigger @(Popover == "insert" ? "active" : null)" data-menu-trigger="insert" aria-haspopup="menu" aria-expanded="@(Popover == "insert")" @onclick='args => TogglePopover.InvokeAsync(("insert", args))' @onclick:stopPropagation="true">Insert</button>
@@ -10,4 +10,5 @@
 @code {
     [Parameter] public string Popover { get; set; } = string.Empty;
     [Parameter] public EventCallback<(string Name, MouseEventArgs Args)> TogglePopover { get; set; }
+    [Parameter] public EventCallback ClosePopover { get; set; }
 }
