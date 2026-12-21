@@ -515,9 +515,6 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     private void HandleMenuPopover((string Name, MouseEventArgs Args) request) =>
         TogglePopover(request.Name, request.Args);
 
-    private void HandleOpenMenuPopover((string Name, MouseEventArgs Args) request) =>
-        SetPopover(request.Name, request.Args);
-
     private void TogglePopover(string popover, MouseEventArgs args)
     {
         if (Popover == popover) { Popover = string.Empty; return; }
