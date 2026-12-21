@@ -25,7 +25,7 @@
   const clone = value => JSON.parse(JSON.stringify(value));
   const state = {
     columns: [], rows: [], path: null, name: 'Untitled.csv', dirty: false,
-    settings: { theme: 'monokai-pro', hiddenColumns: [], wrapText: false, autoWidth: true, autoHeight: false, showRowNumbers: true, rowHeight: 42 },
+    settings: { theme: 'monokai-pro', hiddenColumns: [], wrapText: false, autoWidth: true, autoHeight: false, showRowNumbers: true, rowHeight: 36 },
     selected: null, sort: null, query: '', history: [], future: [], sourceBase: '', settingsTimer: null, editBase: null
   };
 
@@ -103,7 +103,7 @@
       ...state.settings,
       ...settings,
       hiddenColumns: Array.isArray(settings.hiddenColumns) ? settings.hiddenColumns.filter(index => Number.isInteger(index) && index >= 0) : state.settings.hiddenColumns,
-      rowHeight: Math.min(120, Math.max(28, Number(settings.rowHeight) || 42))
+      rowHeight: Math.min(120, Math.max(28, Number(settings.rowHeight) || 36))
     };
     state.settings.hiddenColumns = [...new Set(state.settings.hiddenColumns)].filter(index => index < state.columns.length);
     applyTheme();
@@ -476,7 +476,6 @@
   $('#row-numbers-menu').addEventListener('click', () => setOption('showRowNumbers', !state.settings.showRowNumbers));
   $('#search-input').addEventListener('input', event => { state.query = event.target.value; applySearch(); });
   $('#shortcuts-button').addEventListener('click', () => $('#shortcuts-overlay').classList.remove('hidden'));
-  $('#dismiss-tip').addEventListener('click', event => event.currentTarget.parentElement.remove());
   $('#save-as-option').addEventListener('click', () => { $('#more-popover').classList.add('hidden'); saveSheet(true); });
   $('#download-template').addEventListener('click', () => downloadFile('blank.csv', 'Column 1\r\n', 'text/csv;charset=utf-8'));
   $('#association-option').addEventListener('click', () => {
@@ -484,7 +483,7 @@
     else toast('Run Siesvy with --register-csv to add it to your system’s CSV open-with choices.');
     $('#more-popover').classList.add('hidden');
   });
-  $('#about-option').addEventListener('click', () => { toast('Siesvy Studio · a calm place for your CSVs'); $('#more-popover').classList.add('hidden'); });
+  $('#about-option').addEventListener('click', () => { toast('Siesvy CSV Studio · version 1.0'); $('#more-popover').classList.add('hidden'); });
 
   document.addEventListener('click', event => {
     const close = event.target.closest('[data-close]');

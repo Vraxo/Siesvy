@@ -67,7 +67,7 @@ The sidecar is JSON and is intentionally separate from the CSV:
   "autoWidth": true,
   "autoHeight": false,
   "showRowNumbers": true,
-  "rowHeight": 42
+  "rowHeight": 36
 }
 ```
 
