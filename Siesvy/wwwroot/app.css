@@ -253,6 +253,29 @@ svg {
 .menu-bar::-webkit-scrollbar {
   display: none;
 }
+.desktop-menu-bar {
+  height: 34px;
+  gap: 2px;
+  padding: 0 8px;
+}
+.desktop-menu-trigger {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background 0.08s, color 0.08s;
+}
+.desktop-menu-trigger:hover,
+.desktop-menu-trigger.active,
+.desktop-menu-trigger:focus-visible {
+  background: var(--surface-hover);
+  color: var(--text);
+}
 .menu-bar-left,
 .menu-actions {
   height: 100%;
@@ -1326,11 +1349,26 @@ td.selected-cell {
   border: 1px solid var(--line);
   border-radius: 8px;
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.32);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
   animation: panel-in 0.12s ease-out;
 }
-.file-popover {
-  min-width: 170px;
-  margin-top: 26px;
+.menu-popover {
+  min-width: 190px;
+}
+.menu-popover-divider {
+  display: block;
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
+}
+.menu-popover kbd {
+  margin-left: auto;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--subtle);
+  font: 9px var(--font-mono);
 }
 .popover-title {
   padding: 6px 8px 7px;
