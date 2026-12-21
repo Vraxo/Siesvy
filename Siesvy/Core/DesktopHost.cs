@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Photino.NET;
 using Siesvy.Documents;
 using Siesvy.RecentFiles;
@@ -20,11 +21,11 @@ internal sealed class DesktopHost(string preferencesDirectory, string? initialPa
     public void SetHasUnsavedWork(bool hasUnsavedWork) =>
         Interlocked.Exchange(ref _hasUnsavedWork, hasUnsavedWork ? 1 : 0);
 
-    public bool HandleWindowClosing(object sender, EventArgs args)
+    public void HandleWindowClosing(object? sender, CancelEventArgs args)
     {
-        if (Volatile.Read(ref _allowClose) != 0 || Volatile.Read(ref _hasUnsavedWork) == 0) return false;
+        if (Volatile.Read(ref _allowClose) != 0 || Volatile.Read(ref _hasUnsavedWork) == 0) return;
         _closeRequestHandler?.Invoke();
-        return true;
+        args.Cancel = true;
     }
 
     public void CloseApplication()

@@ -68,7 +68,7 @@ internal static class Program
         var window = app.MainWindow;
         var desktopHost = app.Services.GetRequiredService<DesktopHost>();
         desktopHost.Attach(window);
-        window.WindowClosingHandler = desktopHost.HandleWindowClosing;
+        window.RegisterClosingHandler(desktopHost.HandleWindowClosing);
         AppDiagnostics.Write("PhotinoX Blazor application built; native window created.");
         window.RegisterNavigationStartingHandler((_, eventArgs) =>
             AppDiagnostics.Write($"WebView navigation starting: {eventArgs.Uri}"));
