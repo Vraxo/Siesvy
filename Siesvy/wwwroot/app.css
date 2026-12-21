@@ -743,43 +743,6 @@ td:last-child {
   font-size: 12px;
   padding: 3px 0;
 }
-.header-menu {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  gap: 0;
-  opacity: 0;
-  pointer-events: none;
-  background: var(--grid-head);
-  border-radius: 3px;
-  transition: opacity 0.15s;
-}
-.header-menu button {
-  height: 22px;
-  width: 21px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  color: var(--subtle);
-  font-size: 11px;
-  padding: 0;
-}
-.header-menu button:hover {
-  background: var(--surface-hover);
-  color: var(--text);
-}
-th:hover .header-menu,
-th:focus-within .header-menu {
-  opacity: 1;
-  pointer-events: auto;
-}
-.header-menu .delete-column:hover {
-  color: var(--pink);
-}
 .resizing-column textarea {
   pointer-events: none;
 }
@@ -1508,9 +1471,6 @@ td.selected-cell {
   .button {
     padding-left: 7px;
     padding-right: 7px;
-  }
-  .header-menu button {
-    width: 18px;
   }
 }
 @media (max-height: 760px) {
