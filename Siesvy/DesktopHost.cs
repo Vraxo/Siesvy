@@ -1,0 +1,63 @@
+using Photino.NET;
+
+namespace Siesvy;
+
+internal sealed class DesktopHost(string preferencesDirectory, string? initialPath)
+{
+    private PhotinoWindow? _window;
+
+    public string? InitialPath { get; } = initialPath;
+
+    public void Attach(PhotinoWindow window) => _window = window;
+
+    public async Task<LoadedDocument?> OpenAsync(string? path = null, CancellationToken cancellationToken = default)
+    {
+        var selectedPath = path;
+        if (string.IsNullOrWhiteSpace(selectedPath))
+        {
+            var paths = await Window.ShowOpenFileAsync("Open a CSV file", multiSelect: false,
+                filters: [("CSV files", ["csv"]), ("All files", ["*"]) ]);
+            selectedPath = paths.FirstOrDefault();
+        }
+        if (string.IsNullOrWhiteSpace(selectedPath)) return null;
+
+        var fullPath = Path.GetFullPath(selectedPath);
+        var (csv, settings) = await CsvDocumentStore.LoadAsync(fullPath, cancellationToken);
+        LastOpenedDocumentStore.Save(preferencesDirectory, fullPath);
+        Window.SetTitle($"{Path.GetFileName(fullPath)} · Siesvy");
+        return new LoadedDocument(fullPath, Path.GetFileName(fullPath), csv, settings);
+    }
+
+    public async Task<string?> SaveAsync(
+        string? path,
+        string name,
+        string csv,
+        DocumentSidecar settings,
+        bool saveAs,
+        CancellationToken cancellationToken = default)
+    {
+        var targetPath = saveAs ? null : path;
+        if (string.IsNullOrWhiteSpace(targetPath))
+        {
+            targetPath = await Window.ShowSaveFileAsync("Save CSV",
+                filters: [("CSV files", ["csv"])],
+                defaultFileName: string.IsNullOrWhiteSpace(name) ? "untitled.csv" : name);
+        }
+        if (string.IsNullOrWhiteSpace(targetPath)) return null;
+
+        var fullPath = Path.GetFullPath(targetPath);
+        await CsvDocumentStore.SaveAsync(fullPath, csv, settings, cancellationToken);
+        LastOpenedDocumentStore.Save(preferencesDirectory, fullPath);
+        Window.SetTitle($"{Path.GetFileName(fullPath)} · Siesvy");
+        return fullPath;
+    }
+
+    public Task SaveSettingsAsync(string path, DocumentSidecar settings, CancellationToken cancellationToken = default) =>
+        CsvDocumentStore.SaveSettingsAsync(path, settings, cancellationToken);
+
+    public int RegisterCsvAssociation() => CsvAssociation.Register();
+
+    private PhotinoWindow Window => _window ?? throw new InvalidOperationException("The native window is not attached yet.");
+}
+
+internal sealed record LoadedDocument(string Path, string Name, string Csv, DocumentSidecar Settings);

@@ -1,6 +1,6 @@
 # Siesvy
 
-**Siesvy** is a cross-platform CSV workbench: a quiet, color-aware grid for opening, editing, inspecting, and saving comma-separated files. Its desktop shell is **PhotinoX** and the app targets **.NET 11**. The UI is local HTML/CSS/JavaScript hosted in the OS WebView, so it stays lightweight and does not ship a bundled Chromium runtime.
+**Siesvy** is a cross-platform CSV workbench: a quiet, color-aware grid for opening, editing, inspecting, and saving comma-separated files. Its desktop shell is **PhotinoX** and the app targets **.NET 11**. The UI is built with **PhotinoX.Blazor** and Razor components hosted in the OS WebView, so it stays lightweight and does not ship a bundled Chromium runtime.
 
 ## What’s here
 
@@ -9,7 +9,7 @@
 - Direct cell editing, column rename/reorder/delete, row move/delete, add row/column, multi-cell spreadsheet paste, search, sortable columns, undo/redo, and a raw-source editor.
 - Four built-in themes: **Monokai Pro** (the official Monokai Pro editor palette, used on cell contents as per-column ink as well as the chrome), Spectrum, Twilight, and Paper. Hidden columns, wrapping, auto-fit width/height, row numbers, and theme are remembered per CSV.
 - Per-file preferences stored beside the document as `your-file.csv.siesvy.json`. The CSV data itself stays ordinary CSV and can be opened by other tools.
-- A browser-preview fallback with file picker and downloads. In desktop mode, file I/O and sidecar load/save go through the PhotinoX host.
+- The Razor UI is split into a component, code-behind, and isolated component stylesheet. CSV parsing, editing, filtering, sorting, serialization, and native file operations run in C#; the small JavaScript module is limited to browser-only pointer capture, global shortcuts, and multi-cell clipboard events.
 
 ## Build and test
 
@@ -64,6 +64,7 @@ The sidecar is JSON and is intentionally separate from the CSV:
   "layoutVersion": 2,
   "theme": "monokai-pro",
   "hiddenColumns": [2],
+  "columnWidths": { "0": 240 },
   "wrapText": false,
   "autoWidth": true,
   "autoHeight": true,

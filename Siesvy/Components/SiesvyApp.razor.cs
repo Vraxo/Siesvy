@@ -1,0 +1,802 @@
+using System.Globalization;
+using System.Text;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
+using Siesvy;
+
+namespace Siesvy.Components;
+
+public partial class SiesvyApp : ComponentBase, IAsyncDisposable
+{
+    private static readonly string StarterCsv = string.Join('\n',
+    [
+        "Order,Customer,Email,Status,Total,Placed on",
+        "SV-1048,Maya Chen,maya.chen@example.com,Paid,248.00,2026-03-18",
+        "SV-1049,Oliver Park,oliver.park@example.com,Processing,96.50,2026-03-18",
+        "SV-1050,Sam Rivera,sam.rivera@example.com,Paid,\"1,420.00\",2026-03-17",
+        "SV-1051,Noor Patel,noor.patel@example.com,Shipped,318.75,2026-03-17",
+        "SV-1052,Jamie Brooks,jamie.brooks@example.com,Refunded,64.00,2026-03-16",
+        "SV-1053,Alex Morgan,alex.morgan@example.com,Paid,512.00,2026-03-16",
+        "SV-1054,Robin Lee,robin.lee@example.com,Processing,179.25,2026-03-15",
+        "SV-1055,Casey Nguyen,casey.nguyen@example.com,Paid,88.00,2026-03-15"
+    ]);
+
+    private static readonly (string Key, string Name)[] ThemeOptions =
+    [
+        ("monokai-pro", "Monokai Pro"),
+        ("monokai-spectrum", "Spectrum"),
+        ("twilight", "Twilight"),
+        ("paper", "Paper")
+    ];
+
+    private static readonly string[] ColumnPalette =
+    ["#ff6188", "#fc9867", "#ffd866", "#a9dc76", "#78dce8", "#ab9df2"];
+
+    [Inject] private DesktopHost Host { get; set; } = default!;
+    [Inject] private IJSRuntime JavaScript { get; set; } = default!;
+
+    private CsvTable Table { get; set; } = new(["Column 1"]);
+    private DocumentSidecar Settings { get; set; } = DocumentSidecar.Default;
+    private string DocumentName { get; set; } = "Untitled.csv";
+    private string? DocumentPath { get; set; }
+    private bool Dirty { get; set; }
+    private string SearchQuery { get; set; } = string.Empty;
+    private string SourceText { get; set; } = string.Empty;
+    private string SourceError { get; set; } = string.Empty;
+    private string ToastMessage { get; set; } = string.Empty;
+    private string ToastKind { get; set; } = string.Empty;
+    private string Popover { get; set; } = string.Empty;
+    private string PopoverPosition { get; set; } = string.Empty;
+    private bool SettingsOpen { get; set; }
+    private bool SourceOpen { get; set; }
+    private bool ShortcutsOpen { get; set; }
+    private int? SelectedRow { get; set; }
+    private int? SelectedColumn { get; set; }
+    private int EditingColumnIndex { get; set; } = -1;
+    private string EditingColumnName { get; set; } = string.Empty;
+    private int ContextRow { get; set; }
+    private int ContextColumn { get; set; }
+    private int _csvByteCount;
+    private int _visibleRowCount;
+    private List<int> _visibleRowIndices = [];
+    private List<VisibleRow> _visibleRows = [];
+    private Dictionary<int, int> _columnWidths = [];
+    private Dictionary<int, int> _autoFitWidths = [];
+    private readonly List<SheetSnapshot> _undoHistory = [];
+    private readonly List<SheetSnapshot> _redoHistory = [];
+    private IJSObjectReference? _resizeModule;
+    private DotNetObjectReference<SiesvyApp>? _selfReference;
+    private CancellationTokenSource? _toastCancellation;
+    private CancellationTokenSource? _settingsCancellation;
+
+    private IReadOnlyList<int> VisibleColumnIndices =>
+        Enumerable.Range(0, Table.ColumnCount).Where(index => !Settings.HiddenColumns.Contains(index)).ToArray();
+
+    private List<VisibleRow> VisibleRows => _visibleRows;
+
+    private int EffectiveRowHeight => Math.Clamp(Settings.RowHeight, 24, 120);
+    private string AppStyle => $"--row-height:{EffectiveRowHeight}px;";
+    private int CsvByteCount => _csvByteCount;
+    private string TableStyle => $"width:{TableWidth};";
+    private string SaveStatus => Dirty ? "Unsaved changes" : DocumentPath is null ? "Ready to save" : "Saved to file";
+    private string SelectionSummary => SelectedRow is int row && SelectedColumn is int column && column < Table.ColumnCount
+        ? $"{Table.Columns[column]} · row {row + 1}"
+        : "Select a cell to get started";
+    private string DatasetSummary
+    {
+        get
+        {
+            var rows = SearchQuery.Trim().Length > 0
+                ? $"Showing {_visibleRowCount} of {Table.RowCount} rows"
+                : $"{Table.RowCount} {(Table.RowCount == 1 ? "row" : "rows")}";
+            var visibleColumns = VisibleColumnIndices.Count;
+            var columns = visibleColumns == Table.ColumnCount
+                ? $"{Table.ColumnCount} {(Table.ColumnCount == 1 ? "column" : "columns")}"
+                : $"{visibleColumns} of {Table.ColumnCount} columns";
+            return $"{rows} · {columns}";
+        }
+    }
+
+    private string TableWidth
+    {
+        get
+        {
+            var columns = VisibleColumnIndices;
+            if (!Settings.AutoWidth && _columnWidths.Count == 0) return "100%";
+            var total = (Settings.AutoWidth
+                ? columns.Sum(ColumnWidth)
+                : columns.Sum(index => _columnWidths.GetValueOrDefault(index)))
+                + (Settings.ShowRowNumbers ? 45 : 0) + 38;
+            return $"max(100%, {total}px)";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(Host.InitialPath))
+        {
+            try
+            {
+                var document = await Host.OpenAsync(Host.InitialPath);
+                if (document is not null) await LoadDocumentAsync(document);
+                else LoadStarterSheet();
+            }
+            catch (Exception exception)
+            {
+                AppDiagnostics.Write("Could not load the initial CSV document.", exception);
+                LoadStarterSheet();
+                ShowToast($"Could not open the requested CSV: {exception.Message}", "error");
+            }
+        }
+        else LoadStarterSheet();
+
+        RefreshDerivedData();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _resizeModule = await JavaScript.InvokeAsync<IJSObjectReference>("import", "./columnResize.js");
+            _selfReference = DotNetObjectReference.Create(this);
+            await _resizeModule.InvokeVoidAsync("bind", "siesvy-root", _selfReference);
+        }
+        catch (Exception exception)
+        {
+            AppDiagnostics.Write("Could not initialize column resizing and keyboard shortcuts.", exception);
+        }
+    }
+
+    private void LoadStarterSheet()
+    {
+        Table = CsvTable.Parse(StarterCsv);
+        Settings = DocumentSidecar.Default;
+        DocumentName = "quarterly-orders.csv";
+        DocumentPath = null;
+        Dirty = false;
+        _columnWidths.Clear();
+        _undoHistory.Clear();
+        _redoHistory.Clear();
+    }
+
+    private async Task LoadDocumentAsync(LoadedDocument document)
+    {
+        Table = await Task.Run(() => CsvTable.Parse(document.Csv));
+        Settings = SanitizeSettings(document.Settings);
+        _columnWidths = Settings.ColumnWidths.ToDictionary(pair => pair.Key, pair => pair.Value);
+        DocumentName = document.Name;
+        DocumentPath = document.Path;
+        Dirty = false;
+        SearchQuery = string.Empty;
+        SelectedRow = null;
+        SelectedColumn = null;
+        _undoHistory.Clear();
+        _redoHistory.Clear();
+        SortColumnIndex = null;
+        Popover = string.Empty;
+        RefreshDerivedData();
+    }
+
+    private static DocumentSidecar SanitizeSettings(DocumentSidecar settings) => settings with
+    {
+        Theme = ThemeOptions.Any(option => option.Key == settings.Theme) ? settings.Theme : "monokai-pro",
+        HiddenColumns = settings.HiddenColumns.Where(index => index >= 0).Distinct().ToList(),
+        ColumnWidths = settings.ColumnWidths.Where(pair => pair.Key >= 0).ToDictionary(pair => pair.Key, pair => Math.Clamp(pair.Value, 90, 1000)),
+        RowHeight = Math.Clamp(settings.RowHeight, 24, 120)
+    };
+
+    private void RefreshDerivedData()
+    {
+        _columnWidths = _columnWidths.Where(pair => pair.Key < Table.ColumnCount)
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
+        Settings = Settings with
+        {
+            HiddenColumns = Settings.HiddenColumns.Where(index => index < Table.ColumnCount).Distinct().ToList(),
+            ColumnWidths = _columnWidths.Where(pair => pair.Key < Table.ColumnCount).ToDictionary(pair => pair.Key, pair => pair.Value)
+        };
+        RebuildVisibleRows();
+        RecalculateAutoWidths();
+        _csvByteCount = Encoding.UTF8.GetByteCount(Table.ToCsv());
+    }
+
+    private void RebuildVisibleRows()
+    {
+        var query = SearchQuery.Trim();
+        IEnumerable<int> indices = Enumerable.Range(0, Table.RowCount);
+        if (query.Length > 0)
+        {
+            indices = indices.Where(rowIndex => Table.Rows[rowIndex].Any(value =>
+                value.Contains(query, StringComparison.CurrentCultureIgnoreCase)));
+        }
+        if (SortColumnIndex is int sortColumn)
+        {
+            indices = SortDirection == "asc"
+                ? indices.OrderBy(index => Table.GetCell(index, sortColumn), Comparer<string>.Create(CompareCellValues))
+                : indices.OrderByDescending(index => Table.GetCell(index, sortColumn), Comparer<string>.Create(CompareCellValues));
+        }
+        _visibleRowIndices = indices.ToList();
+        _visibleRows = _visibleRowIndices.Select(index => new VisibleRow(index)).ToList();
+        _visibleRowCount = _visibleRowIndices.Count;
+    }
+
+    private static int CompareCellValues(string left, string right)
+    {
+        if (decimal.TryParse(left, NumberStyles.Currency | NumberStyles.Number, CultureInfo.InvariantCulture, out var leftNumber)
+            && decimal.TryParse(right, NumberStyles.Currency | NumberStyles.Number, CultureInfo.InvariantCulture, out var rightNumber))
+            return leftNumber.CompareTo(rightNumber);
+        return StringComparer.CurrentCultureIgnoreCase.Compare(left, right);
+    }
+
+    private int ColumnWidth(int index) =>
+        _columnWidths.TryGetValue(index, out var width) ? width : AutoFitColumnWidth(index);
+
+    private int AutoFitColumnWidth(int index) =>
+        _autoFitWidths.TryGetValue(index, out var width) ? width : 130;
+
+    private void RecalculateAutoWidths()
+    {
+        var widths = new Dictionary<int, int>(Table.ColumnCount);
+        for (var column = 0; column < Table.ColumnCount; column++)
+        {
+            var longest = Table.Columns[column].Length;
+            foreach (var row in Table.Rows)
+                longest = Math.Max(longest, row[column].Length);
+            widths[column] = Math.Clamp((int)Math.Ceiling(longest * 7.2 + 82), 130, 520);
+        }
+        _autoFitWidths = widths;
+    }
+
+    private string ColumnStyle(int index) => Settings.AutoWidth || _columnWidths.ContainsKey(index) ? $"width:{ColumnWidth(index)}px" : "width:auto";
+
+    private string ColumnColor(int index) => ColumnPalette[index % ColumnPalette.Length];
+
+    private string SortGlyph(int index) => SortColumnIndex == index ? SortDirection == "asc" ? " ↑" : " ↓" : string.Empty;
+
+    private string HeaderTooltip(int index, (string Label, string Name) type) =>
+        $"{Table.Columns[index]} · {type.Name}. Click to sort; double-click the name to rename. Drag the right edge to resize; double-click it to autofit.";
+
+    private (string Label, string Name) GetColumnType(int index)
+    {
+        var values = Table.Rows.Take(500).Select(row => row[index].Trim()).Where(value => value.Length > 0).ToArray();
+        if (values.Length == 0) return ("ABC", "Text");
+        if (values.All(value => value.Equals("true", StringComparison.OrdinalIgnoreCase)
+            || value.Equals("false", StringComparison.OrdinalIgnoreCase)
+            || value.Equals("yes", StringComparison.OrdinalIgnoreCase)
+            || value.Equals("no", StringComparison.OrdinalIgnoreCase))) return ("T/F", "Boolean");
+        if (values.All(value => decimal.TryParse(value, NumberStyles.Currency | NumberStyles.Number | NumberStyles.AllowPercent, CultureInfo.InvariantCulture, out _))) return ("123", "Number");
+        if (values.All(value => DateOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out _)
+            || DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))) return ("DATE", "Date");
+        return ("ABC", "Text");
+    }
+
+    private static bool IsChecked(ChangeEventArgs args) => args.Value is bool value && value;
+
+    private static int CellRows(string value) => Math.Clamp(value.Count(character => character == '\n') + 1, 1, 12);
+
+    private bool IsSelected(int row, int column) => SelectedRow == row && SelectedColumn == column;
+
+    private int? SortColumnIndex { get; set; }
+    private string SortDirection { get; set; } = "asc";
+
+    private void SelectCell(int row, int column)
+    {
+        SelectedRow = row;
+        SelectedColumn = column;
+    }
+
+    private void OnSearchChanged(ChangeEventArgs args)
+    {
+        SearchQuery = args.Value?.ToString() ?? string.Empty;
+        RebuildVisibleRows();
+    }
+
+    private void ChangeCell(int row, int column, string? value)
+    {
+        var next = value ?? string.Empty;
+        if (Table.GetCell(row, column) == next) return;
+        PushHistory();
+        Table.SetCell(row, column, next);
+        Dirty = true;
+        RefreshDerivedData();
+    }
+
+    private void AddRow()
+    {
+        PushHistory();
+        Table.AddRow();
+        SortColumnIndex = null;
+        SelectedRow = Table.RowCount - 1;
+        SelectedColumn = Table.ColumnCount > 0 ? 0 : null;
+        Dirty = true;
+        RefreshDerivedData();
+        ShowToast("New row added", "success");
+    }
+
+    private void AddColumn()
+    {
+        PushHistory();
+        Table.AddColumn();
+        Dirty = true;
+        RefreshDerivedData();
+        ShowToast($"{Table.Columns[^1]} added", "success");
+    }
+
+    private void DeleteRow(int index)
+    {
+        if (index < 0 || index >= Table.RowCount) return;
+        PushHistory();
+        Table.DeleteRow(index);
+        SortColumnIndex = null;
+        if (SelectedRow == index) SelectedRow = null;
+        else if (SelectedRow is int selectedRow && selectedRow > index) SelectedRow = selectedRow - 1;
+        Popover = string.Empty;
+        Dirty = true;
+        RefreshDerivedData();
+        ShowToast("Row deleted");
+    }
+
+    private void DeleteColumn(int index)
+    {
+        if (Table.ColumnCount <= 1) { ShowToast("A sheet needs at least one column", "error"); return; }
+        PushHistory();
+        Table.DeleteColumn(index);
+        Settings = Settings with
+        {
+            HiddenColumns = Settings.HiddenColumns.Where(hidden => hidden != index).Select(hidden => hidden > index ? hidden - 1 : hidden).ToList()
+        };
+        _columnWidths = _columnWidths.Where(pair => pair.Key != index)
+            .ToDictionary(pair => pair.Key > index ? pair.Key - 1 : pair.Key, pair => pair.Value);
+        Settings = Settings with { ColumnWidths = _columnWidths.ToDictionary(pair => pair.Key, pair => pair.Value) };
+        if (SelectedColumn == index) SelectedColumn = null;
+        else if (SelectedColumn is int selectedColumn && selectedColumn > index) SelectedColumn = selectedColumn - 1;
+        if (SortColumnIndex == index) SortColumnIndex = null;
+        else if (SortColumnIndex is int sortedColumn && sortedColumn > index) SortColumnIndex = sortedColumn - 1;
+        Popover = string.Empty;
+        Dirty = true;
+        RefreshDerivedData();
+    }
+
+    private void MoveColumn(int from, int to)
+    {
+        if (to < 0 || to >= Table.ColumnCount || from == to) return;
+        PushHistory();
+        var movedHidden = Settings.HiddenColumns.Contains(from);
+        var hidden = Settings.HiddenColumns.Select(index => index == from ? to
+            : from < to && index > from && index <= to ? index - 1
+            : from > to && index >= to && index < from ? index + 1 : index).ToList();
+        if (movedHidden && !hidden.Contains(to)) hidden.Add(to);
+        Settings = Settings with { HiddenColumns = hidden };
+        _columnWidths = _columnWidths.ToDictionary(pair => pair.Key == from ? to
+            : from < to && pair.Key > from && pair.Key <= to ? pair.Key - 1
+            : from > to && pair.Key >= to && pair.Key < from ? pair.Key + 1 : pair.Key, pair => pair.Value);
+        Settings = Settings with { ColumnWidths = _columnWidths.ToDictionary(pair => pair.Key, pair => pair.Value) };
+        Table.MoveColumn(from, to);
+        if (SelectedColumn == from) SelectedColumn = to;
+        else if (SelectedColumn is int selectedColumn && from < to && selectedColumn > from && selectedColumn <= to) SelectedColumn = selectedColumn - 1;
+        else if (SelectedColumn is int selectedColumnBefore && from > to && selectedColumnBefore >= to && selectedColumnBefore < from) SelectedColumn = selectedColumnBefore + 1;
+        if (SortColumnIndex == from) SortColumnIndex = to;
+        else if (SortColumnIndex is int sortedColumn && from < to && sortedColumn > from && sortedColumn <= to) SortColumnIndex = sortedColumn - 1;
+        else if (SortColumnIndex is int sortedColumnBefore && from > to && sortedColumnBefore >= to && sortedColumnBefore < from) SortColumnIndex = sortedColumnBefore + 1;
+        Popover = string.Empty;
+        Dirty = true;
+        RefreshDerivedData();
+    }
+
+    private void MoveRow(int from, int to)
+    {
+        if (to < 0 || to >= Table.RowCount || from == to) return;
+        PushHistory();
+        Table.MoveRow(from, to);
+        SortColumnIndex = null;
+        if (SelectedRow == from) SelectedRow = to;
+        else if (SelectedRow is int selectedRow && from < to && selectedRow > from && selectedRow <= to) SelectedRow = selectedRow - 1;
+        else if (SelectedRow is int selectedRowBefore && from > to && selectedRowBefore >= to && selectedRowBefore < from) SelectedRow = selectedRowBefore + 1;
+        Popover = string.Empty;
+        Dirty = true;
+        RefreshDerivedData();
+    }
+
+    private void ToggleColumn(int index)
+    {
+        var hidden = Settings.HiddenColumns.ToList();
+        if (!hidden.Remove(index)) hidden.Add(index);
+        UpdateSetting(Settings with { HiddenColumns = hidden });
+        Popover = string.Empty;
+    }
+
+    private void SortColumn(int index)
+    {
+        if (SortColumnIndex == index) SortDirection = SortDirection == "asc" ? "desc" : "asc";
+        else { SortColumnIndex = index; SortDirection = "asc"; }
+        RebuildVisibleRows();
+    }
+
+    private void BeginRenameColumn(int index)
+    {
+        if (index < 0 || index >= Table.ColumnCount) return;
+        EditingColumnIndex = index;
+        EditingColumnName = Table.Columns[index];
+        Popover = string.Empty;
+    }
+
+    private void CommitColumnRename()
+    {
+        if (EditingColumnIndex < 0 || EditingColumnIndex >= Table.ColumnCount) return;
+        var name = EditingColumnName.Trim();
+        if (name != Table.Columns[EditingColumnIndex])
+        {
+            PushHistory();
+            var columns = Table.Columns.ToList();
+            columns[EditingColumnIndex] = name;
+            Table = new CsvTable(columns, Table.Rows);
+            Dirty = true;
+            RefreshDerivedData();
+        }
+        EditingColumnIndex = -1;
+    }
+
+    private async Task HandleRenameKey(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            EditingColumnIndex = -1;
+            await InvokeAsync(StateHasChanged);
+        }
+        else if (args.Key == "Enter")
+        {
+            CommitColumnRename();
+        }
+    }
+
+    private void ShowRowMenu(MouseEventArgs args, int index)
+    {
+        ContextRow = index;
+        SetPopover("row", args);
+    }
+
+    private void ShowColumnMenu(MouseEventArgs args, int index)
+    {
+        ContextColumn = index;
+        SetPopover("column", args);
+    }
+
+    private void TogglePopover(string popover, MouseEventArgs args)
+    {
+        if (Popover == popover) { Popover = string.Empty; return; }
+        SetPopover(popover, args);
+    }
+
+    private void SetPopover(string popover, MouseEventArgs args)
+    {
+        Popover = popover;
+        PopoverPosition = $"left:{Math.Max(8, args.ClientX)}px;top:{Math.Max(8, args.ClientY)}px";
+    }
+
+    private void ClosePopover() => Popover = string.Empty;
+
+    private static void StopBubble() { }
+
+    private void HandleKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            Popover = string.Empty;
+            SourceOpen = false;
+            SettingsOpen = false;
+            ShortcutsOpen = false;
+        }
+    }
+
+    private async Task HandleKeyboardShortcut(string key, bool shift)
+    {
+        switch (key.ToLowerInvariant())
+        {
+            case "z" when shift: Redo(); break;
+            case "z": Undo(); break;
+            case "y": Redo(); break;
+            case "s": await SaveDocumentAsync(saveAs: false); break;
+            case "o": await OpenDocumentAsync(); break;
+            case "n": await StartNew(); break;
+            case "enter" when SelectedRow is int row: AddRowAfter(row); break;
+        }
+    }
+
+    private void AddRowAfter(int row)
+    {
+        PushHistory();
+        var insertion = Math.Clamp(row + 1, 0, Table.RowCount);
+        var copy = Table.Rows.Select(item => item.ToList()).ToList();
+        copy.Insert(insertion, Enumerable.Repeat(string.Empty, Table.ColumnCount).ToList());
+        Table = new CsvTable(Table.Columns, copy);
+        SortColumnIndex = null;
+        SelectedRow = insertion;
+        SelectedColumn = Table.ColumnCount > 0 ? 0 : null;
+        Dirty = true;
+        RefreshDerivedData();
+    }
+
+    private async Task OpenDocumentAsync()
+    {
+        if (Dirty && !await JavaScript.InvokeAsync<bool>("confirm", "Discard unsaved changes and open another CSV?")) return;
+        try
+        {
+            var document = await Host.OpenAsync();
+            if (document is null) return;
+            await LoadDocumentAsync(document);
+            ShowToast($"{DocumentName} opened", "success");
+        }
+        catch (Exception exception)
+        {
+            AppDiagnostics.Write("Could not open a CSV document.", exception);
+            ShowToast($"Could not open CSV: {exception.Message}", "error");
+        }
+    }
+
+    private Task SaveCurrentDocumentAsync() => SaveDocumentAsync(saveAs: false);
+
+    private async Task SaveDocumentAsync(bool saveAs)
+    {
+        try
+        {
+            var path = await Host.SaveAsync(DocumentPath, DocumentName, Table.ToCsv(), Settings, saveAs);
+            if (path is null) return;
+            DocumentPath = path;
+            DocumentName = Path.GetFileName(path);
+            Dirty = false;
+            ShowToast($"Saved {DocumentName}", "success");
+        }
+        catch (Exception exception)
+        {
+            AppDiagnostics.Write("Could not save the CSV document.", exception);
+            ShowToast($"Could not save CSV: {exception.Message}", "error");
+        }
+    }
+
+    private async Task StartNew()
+    {
+        if (Dirty && !await JavaScript.InvokeAsync<bool>("confirm", "Discard unsaved changes and start a new sheet?")) return;
+        Table = new CsvTable(["Column 1"]);
+        Settings = Settings with { HiddenColumns = [], ColumnWidths = [] };
+        DocumentName = "Untitled.csv";
+        DocumentPath = null;
+        Dirty = false;
+        SearchQuery = string.Empty;
+        SortColumnIndex = null;
+        SelectedRow = null;
+        SelectedColumn = null;
+        _columnWidths.Clear();
+        _undoHistory.Clear();
+        _redoHistory.Clear();
+        RefreshDerivedData();
+        ShowToast("Fresh sheet created", "success");
+    }
+
+    private void OpenSource()
+    {
+        SourceText = Table.ToCsv();
+        SourceError = string.Empty;
+        SourceOpen = true;
+        Popover = string.Empty;
+    }
+
+    private async Task ApplySourceAsync()
+    {
+        try
+        {
+            var parsed = await Task.Run(() => CsvTable.Parse(SourceText));
+            PushHistory();
+            Table = parsed;
+            Settings = Settings with { HiddenColumns = Settings.HiddenColumns.Where(index => index < Table.ColumnCount).ToList(), ColumnWidths = [] };
+            _columnWidths.Clear();
+            SortColumnIndex = null;
+            SelectedRow = null;
+            SelectedColumn = null;
+            Dirty = true;
+            SourceOpen = false;
+            RefreshDerivedData();
+            ShowToast("Source applied to the sheet", "success");
+        }
+        catch (FormatException exception)
+        {
+            SourceError = exception.Message;
+        }
+    }
+
+    private void UpdateSetting(DocumentSidecar settings)
+    {
+        Settings = SanitizeSettings(settings with { ColumnWidths = _columnWidths.ToDictionary(pair => pair.Key, pair => pair.Value) });
+        RecalculateAutoWidths();
+        ScheduleSettingsSave();
+    }
+
+    private void UpdateRowHeight(string? value)
+    {
+        if (!int.TryParse(value, out var height)) return;
+        UpdateSetting(Settings with { RowHeight = Math.Clamp(height, 24, 64) });
+    }
+
+    private void ScheduleSettingsSave()
+    {
+        if (DocumentPath is null) return;
+        _settingsCancellation?.Cancel();
+        _settingsCancellation?.Dispose();
+        _settingsCancellation = new CancellationTokenSource();
+        var path = DocumentPath;
+        var settings = Settings;
+        _ = SaveSettingsAfterDelay(path, settings, _settingsCancellation.Token);
+    }
+
+    private async Task SaveSettingsAfterDelay(string? path, DocumentSidecar settings, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(220, cancellationToken);
+            if (path is not null) await Host.SaveSettingsAsync(path, settings, cancellationToken);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception exception)
+        {
+            AppDiagnostics.Write("Could not persist document settings.", exception);
+        }
+    }
+
+    private void PushHistory()
+    {
+        _undoHistory.Add(CaptureSnapshot());
+        if (_undoHistory.Count > 120) _undoHistory.RemoveAt(0);
+        _redoHistory.Clear();
+    }
+
+    private SheetSnapshot CaptureSnapshot() => new(Table.Clone(), Settings, _columnWidths.ToDictionary(pair => pair.Key, pair => pair.Value), SortColumnIndex, SortDirection, SelectedRow, SelectedColumn);
+
+    private void RestoreSnapshot(SheetSnapshot snapshot)
+    {
+        Table = snapshot.Table.Clone();
+        Settings = snapshot.Settings;
+        _columnWidths = snapshot.ColumnWidths.ToDictionary(pair => pair.Key, pair => pair.Value);
+        SortColumnIndex = snapshot.SortColumnIndex;
+        SortDirection = snapshot.SortDirection;
+        SelectedRow = snapshot.SelectedRow;
+        SelectedColumn = snapshot.SelectedColumn;
+        Dirty = true;
+        RefreshDerivedData();
+    }
+
+    private void Undo()
+    {
+        if (_undoHistory.Count == 0) return;
+        _redoHistory.Add(CaptureSnapshot());
+        var snapshot = _undoHistory[^1];
+        _undoHistory.RemoveAt(_undoHistory.Count - 1);
+        RestoreSnapshot(snapshot);
+    }
+
+    private void Redo()
+    {
+        if (_redoHistory.Count == 0) return;
+        _undoHistory.Add(CaptureSnapshot());
+        var snapshot = _redoHistory[^1];
+        _redoHistory.RemoveAt(_redoHistory.Count - 1);
+        RestoreSnapshot(snapshot);
+    }
+
+    private void ShowToast(string message, string kind = "")
+    {
+        _toastCancellation?.Cancel();
+        _toastCancellation?.Dispose();
+        _toastCancellation = new CancellationTokenSource();
+        ToastMessage = message;
+        ToastKind = kind;
+        _ = ClearToastAfterDelay(_toastCancellation.Token);
+    }
+
+    private async Task ClearToastAfterDelay(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(2500, cancellationToken);
+            await InvokeAsync(() => { ToastMessage = string.Empty; StateHasChanged(); });
+        }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    private async Task DownloadBlankCsv()
+    {
+        Popover = string.Empty;
+        try
+        {
+            var path = await Host.SaveAsync(null, "blank.csv", "Column 1\r\n", DocumentSidecar.Default, saveAs: true);
+            if (path is not null) ShowToast("Blank CSV created", "success");
+        }
+        catch (Exception exception) { ShowToast($"Could not create CSV: {exception.Message}", "error"); }
+    }
+
+    private void RegisterAssociation()
+    {
+        Popover = string.Empty;
+        var result = Host.RegisterCsvAssociation();
+        ShowToast(result == 0 ? "Siesvy is ready to open CSV files." : "Could not update the CSV open-with choice.", result == 0 ? "success" : "error");
+    }
+
+    private void ShowAbout()
+    {
+        Popover = string.Empty;
+        ShowToast("Siesvy CSV Studio · version 1.0");
+    }
+
+    [JSInvokable]
+    public Task SetColumnWidth(int index, double width) => InvokeAsync(() =>
+    {
+        if (index < 0 || index >= Table.ColumnCount) return;
+        _columnWidths[index] = Math.Clamp((int)Math.Round(width), 90, 1000);
+        Settings = Settings with { ColumnWidths = _columnWidths.ToDictionary(pair => pair.Key, pair => pair.Value) };
+        ScheduleSettingsSave();
+        StateHasChanged();
+    });
+
+    [JSInvokable]
+    public Task AutoFitColumn(int index) => InvokeAsync(() =>
+    {
+        if (index < 0 || index >= Table.ColumnCount) return;
+        _columnWidths[index] = AutoFitColumnWidth(index);
+        Settings = Settings with { ColumnWidths = _columnWidths.ToDictionary(pair => pair.Key, pair => pair.Value) };
+        ScheduleSettingsSave();
+        StateHasChanged();
+    });
+
+    [JSInvokable]
+    public Task KeyboardShortcut(string key, bool shift) => InvokeAsync(() => HandleKeyboardShortcut(key, shift));
+
+    [JSInvokable]
+    public Task PasteCells(int row, int column, string text) => InvokeAsync(() =>
+    {
+        if (row < 0 || row >= Table.RowCount || column < 0 || column >= Table.ColumnCount) return;
+        var rows = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n');
+        if (rows.Length == 1 && !rows[0].Contains('\t')) return;
+        PushHistory();
+        var cells = rows.Select(line => line.Split('\t')).ToArray();
+        var allRows = Table.Rows.Select(item => item.ToList()).ToList();
+        for (var rowOffset = 0; rowOffset < cells.Length; rowOffset++)
+        {
+            var targetRow = row + rowOffset;
+            if (targetRow >= allRows.Count) allRows.Add(Enumerable.Repeat(string.Empty, Table.ColumnCount).ToList());
+            for (var columnOffset = 0; columnOffset < cells[rowOffset].Length && column + columnOffset < Table.ColumnCount; columnOffset++)
+                allRows[targetRow][column + columnOffset] = cells[rowOffset][columnOffset];
+        }
+        Table = new CsvTable(Table.Columns, allRows);
+        Dirty = true;
+        RefreshDerivedData();
+        ShowToast($"{cells.Length} row{(cells.Length == 1 ? "" : "s")} pasted", "success");
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        _toastCancellation?.Cancel();
+        _toastCancellation?.Dispose();
+        _settingsCancellation?.Cancel();
+        _settingsCancellation?.Dispose();
+        if (_resizeModule is not null)
+        {
+            try
+            {
+                if (_selfReference is not null) await _resizeModule.InvokeVoidAsync("unbind", _selfReference);
+                await _resizeModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+        }
+        _selfReference?.Dispose();
+    }
+
+    private sealed record VisibleRow(int Index);
+    private sealed record SheetSnapshot(
+        CsvTable Table,
+        DocumentSidecar Settings,
+        Dictionary<int, int> ColumnWidths,
+        int? SortColumnIndex,
+        string SortDirection,
+        int? SelectedRow,
+        int? SelectedColumn);
+}
