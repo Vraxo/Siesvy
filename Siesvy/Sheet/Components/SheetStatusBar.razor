@@ -1,7 +1,5 @@
 <footer class="statusbar" aria-label="Document status" @onclick="ClosePopover">
     <div class="statusbar-left">
-        <button class="statusbar-add-row" @onclick="AddRow"><span>＋</span>Add row</button>
-        <span class="statusbar-divider"></span>
         <span class="document-name" title="@DocumentName">@DocumentName</span>
         @if (Dirty) { <span class="dirty-dot active" title="Unsaved changes"></span> }
         <span class="selection-status">@SelectionSummary</span>
@@ -21,6 +19,5 @@
     [Parameter] public string DatasetSummary { get; set; } = string.Empty;
     [Parameter] public string SaveStatus { get; set; } = string.Empty;
     [Parameter] public int CsvByteCount { get; set; }
-    [Parameter] public EventCallback AddRow { get; set; }
     [Parameter] public EventCallback ClosePopover { get; set; }
 }

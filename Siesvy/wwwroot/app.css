@@ -935,28 +935,6 @@ td.selected-cell {
 .dataset-status {
   color: var(--muted);
 }
-.statusbar-add-row {
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 10px;
-  white-space: nowrap;
-}
-.statusbar-add-row span {
-  color: var(--accent);
-  font-size: 13px;
-  line-height: 1;
-}
-.statusbar-add-row:hover {
-  background: var(--surface-hover);
-  color: var(--text);
-}
 .statusbar-divider {
   height: 13px;
   width: 1px;
