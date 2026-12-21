@@ -512,14 +512,32 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         SetPopover("column", args);
     }
 
-    private void HandleMenuPopover((string Name, MouseEventArgs Args) request) =>
-        TogglePopover(request.Name, request.Args);
-
-    private void TogglePopover(string popover, MouseEventArgs args)
+    private async Task HandleMenuPopover((string Name, MouseEventArgs Args) request)
     {
-        if (Popover == popover) { Popover = string.Empty; return; }
-        SetPopover(popover, args);
+        if (Popover == request.Name)
+        {
+            Popover = string.Empty;
+            return;
+        }
+
+        SetPopover(request.Name, request.Args);
+        if (!IsTopLevelMenu(request.Name)) return;
+
+        try
+        {
+            _resizeModule ??= await JavaScript.InvokeAsync<IJSObjectReference>("import", "./columnResize.js");
+            var position = await _resizeModule.InvokeAsync<double[]?>("getMenuPosition", request.Name);
+            if (Popover == request.Name && position is { Length: >= 2 })
+                PopoverPosition = $"left:{Math.Max(8, position[0])}px;top:{Math.Max(8, position[1])}px";
+        }
+        catch (JSException exception)
+        {
+            AppDiagnostics.Write("Could not anchor the menu to its menu bar button.", exception);
+        }
     }
+
+    private static bool IsTopLevelMenu(string name) =>
+        name is "file" or "edit" or "insert" or "view" or "tools" or "help";
 
     private void SetPopover(string popover, MouseEventArgs args)
     {

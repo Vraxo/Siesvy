@@ -233,6 +233,13 @@ export function bind(headerId, dotnet) {
   });
 }
 
+export function getMenuPosition(name) {
+  const trigger = document.querySelector(`[data-menu-trigger="${name}"]`);
+  if (!trigger) return null;
+  const bounds = trigger.getBoundingClientRect();
+  return [bounds.left, bounds.bottom];
+}
+
 export function unbind(dotnet) {
   const dispose = bindings.get(dotnet);
   if (dispose) dispose();
