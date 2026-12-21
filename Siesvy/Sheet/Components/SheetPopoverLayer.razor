@@ -1,3 +1,12 @@
+@if (Popover == "file")
+{
+    <div class="context-popover file-popover" role="menu" aria-label="File" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
+        <div class="popover-title">File</div>
+        <button class="popover-option" @onclick="() => RunFileAction(NewSheet)">New sheet</button>
+        <button class="popover-option" @onclick="() => RunFileAction(OpenCsv)">Open CSV…</button>
+        <button class="popover-option" @onclick="() => RunFileAction(SaveCurrent)">Save</button>
+    </div>
+}
 @if (Popover == "columns")
 {
     <div class="context-popover" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
@@ -55,6 +64,10 @@
     [Parameter] public int ContextRow { get; set; }
     [Parameter] public int ContextColumn { get; set; }
     [Parameter] public Func<int, string> ColumnColor { get; set; } = default!;
+    [Parameter] public EventCallback NewSheet { get; set; }
+    [Parameter] public EventCallback OpenCsv { get; set; }
+    [Parameter] public EventCallback SaveCurrent { get; set; }
+    [Parameter] public EventCallback ClosePopover { get; set; }
     [Parameter] public EventCallback<int> ToggleColumn { get; set; }
     [Parameter] public EventCallback<DocumentSidecar> UpdateSetting { get; set; }
     [Parameter] public EventCallback<bool> SaveDocument { get; set; }
@@ -67,6 +80,12 @@
     [Parameter] public EventCallback<int> BeginRenameColumn { get; set; }
     [Parameter] public EventCallback<(int From, int To)> MoveColumn { get; set; }
     [Parameter] public EventCallback<int> DeleteColumn { get; set; }
+
+    private async Task RunFileAction(EventCallback action)
+    {
+        await ClosePopover.InvokeAsync();
+        await action.InvokeAsync();
+    }
 
     private static bool IsChecked(ChangeEventArgs args) => args.Value is bool value && value;
 }
