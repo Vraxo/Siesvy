@@ -6,15 +6,16 @@ namespace Siesvy;
 /// <summary>Per-document presentation settings persisted beside a CSV as &lt;file&gt;.siesvy.json.</summary>
 public sealed record DocumentSidecar
 {
+    public int? LayoutVersion { get; init; }
     public string Theme { get; init; } = "monokai-pro";
     public List<int> HiddenColumns { get; init; } = [];
     public bool WrapText { get; init; }
     public bool AutoWidth { get; init; } = true;
-    public bool AutoHeight { get; init; }
+    public bool AutoHeight { get; init; } = true;
     public bool ShowRowNumbers { get; init; } = true;
-    public int RowHeight { get; init; } = 36;
+    public int RowHeight { get; init; } = 24;
 
-    public static DocumentSidecar Default => new();
+    public static DocumentSidecar Default => new() { LayoutVersion = 2 };
 }
 
 public static class CsvDocumentStore
@@ -38,7 +39,7 @@ public static class CsvDocumentStore
         await using var stream = File.OpenRead(sidecarPath);
         var settings = await JsonSerializer.DeserializeAsync<DocumentSidecar>(stream, JsonOptions, cancellationToken)
             .ConfigureAwait(false);
-        return (csv, Sanitize(settings ?? DocumentSidecar.Default));
+        return (csv, Sanitize(settings ?? DocumentSidecar.Default, migrateLegacyLayout: true));
     }
 
     public static async Task SaveAsync(
@@ -69,12 +70,18 @@ public static class CsvDocumentStore
             .ConfigureAwait(false);
     }
 
-    private static DocumentSidecar Sanitize(DocumentSidecar settings) => settings with
+    private static DocumentSidecar Sanitize(DocumentSidecar settings, bool migrateLegacyLayout = false)
     {
-        Theme = string.IsNullOrWhiteSpace(settings.Theme) ? DocumentSidecar.Default.Theme : settings.Theme,
-        HiddenColumns = (settings.HiddenColumns ?? []).Where(index => index >= 0).Distinct().ToList(),
-        RowHeight = Math.Clamp(settings.RowHeight, 28, 120)
-    };
+        var isLegacyLayout = migrateLegacyLayout && (settings.LayoutVersion is null or < 2);
+        return settings with
+        {
+            LayoutVersion = 2,
+            Theme = string.IsNullOrWhiteSpace(settings.Theme) ? DocumentSidecar.Default.Theme : settings.Theme,
+            HiddenColumns = (settings.HiddenColumns ?? []).Where(index => index >= 0).Distinct().ToList(),
+            AutoHeight = isLegacyLayout || settings.AutoHeight,
+            RowHeight = Math.Clamp(isLegacyLayout && settings.RowHeight == 36 ? 24 : settings.RowHeight, 24, 120)
+        };
+    }
 
     private static async Task WriteAtomicallyAsync(string path, string content, CancellationToken cancellationToken)
     {
