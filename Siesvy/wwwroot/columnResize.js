@@ -13,7 +13,7 @@ export function bind(headerId, dotnet) {
       return;
     }
 
-    textarea.style.height = "auto";
+    textarea.style.height = "0px";
     const minimumHeight = Number.parseFloat(getComputedStyle(textarea).minHeight) || 0;
     textarea.style.height = `${Math.max(minimumHeight, textarea.scrollHeight)}px`;
   };

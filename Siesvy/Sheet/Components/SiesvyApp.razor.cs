@@ -275,8 +275,6 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
 
     private static bool IsChecked(ChangeEventArgs args) => args.Value is bool value && value;
 
-    private static int CellRows(string value) => Math.Clamp(value.Count(character => character == '\n') + 1, 1, 12);
-
     private bool IsSelected(int row, int column) => SelectedRow == row && SelectedColumn == column;
 
     private int? SortColumnIndex { get; set; }
