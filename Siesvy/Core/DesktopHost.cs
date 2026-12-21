@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Photino.NET;
 using Siesvy.Documents;
 using Siesvy.RecentFiles;
@@ -7,10 +8,31 @@ namespace Siesvy.Core;
 internal sealed class DesktopHost(string preferencesDirectory, string? initialPath)
 {
     private PhotinoWindow? _window;
+    private Action? _closeRequestHandler;
+    private int _hasUnsavedWork;
+    private int _allowClose;
 
     public string? InitialPath { get; } = initialPath;
 
     public void Attach(PhotinoWindow window) => _window = window;
+
+    public void RegisterCloseRequestHandler(Action handler) => _closeRequestHandler = handler;
+
+    public void SetHasUnsavedWork(bool hasUnsavedWork) =>
+        Interlocked.Exchange(ref _hasUnsavedWork, hasUnsavedWork ? 1 : 0);
+
+    public void HandleWindowClosing(object? sender, CancelEventArgs args)
+    {
+        if (Volatile.Read(ref _allowClose) != 0 || Volatile.Read(ref _hasUnsavedWork) == 0) return;
+        _closeRequestHandler?.Invoke();
+        args.Cancel = true;
+    }
+
+    public void CloseApplication()
+    {
+        Interlocked.Exchange(ref _allowClose, 1);
+        Window.Close();
+    }
 
     public void SetTitle(string documentName) => Window.SetTitle($"{documentName} · Siesvy");
 

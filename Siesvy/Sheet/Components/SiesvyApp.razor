@@ -43,5 +43,8 @@
     <SheetSettingsDialog IsOpen="@SettingsOpen" Settings="@Settings" HasDocumentPath="@(DocumentPath is not null)"
                          UpdateSetting="@UpdateSetting" UpdateRowHeight="@UpdateRowHeight" Close="@CloseSettings" />
     <KeyboardShortcutsDialog IsOpen="@ShortcutsOpen" Close="@CloseShortcuts" />
+    <ExitConfirmationDialog IsOpen="@CloseConfirmationOpen" UnsavedDocumentCount="@UnsavedDocumentCount"
+                            HasPendingSettings="@(_settingsCancellations.Count > 0)" IsSaving="@_isSavingAll"
+                            SaveAndExit="@SaveAllAndExitAsync" DiscardAndExit="@DiscardAndExitAsync" Cancel="@CancelExit" />
     <ToastNotification Message="@ToastMessage" Kind="@ToastKind" />
 </div>

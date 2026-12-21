@@ -1,0 +1,37 @@
+@if (IsOpen)
+{
+    <div class="overlay" role="alertdialog" aria-modal="true" aria-labelledby="exit-title" aria-describedby="exit-description">
+        <div class="exit-panel" aria-busy="@IsSaving">
+            <span class="panel-eyebrow">UNSAVED WORK</span>
+            <h2 id="exit-title">Close Siesvy?</h2>
+            <p id="exit-description" class="panel-description">
+                @if (UnsavedDocumentCount > 0)
+                {
+                    <span>@UnsavedDocumentCount unsaved @(UnsavedDocumentCount == 1 ? "document" : "documents") @(HasPendingSettings ? "and pending settings" : null) will be affected.</span>
+                }
+                else
+                {
+                    <span>Settings changes are still being saved.</span>
+                }
+                Save all open work before exiting?
+            </p>
+            <div class="exit-actions">
+                <button class="button button-quiet" disabled="@IsSaving" @onclick="Cancel">Keep working</button>
+                <button class="button button-outline" disabled="@IsSaving" @onclick="DiscardAndExit">Discard and exit</button>
+                <button class="button button-primary" disabled="@IsSaving" @onclick="SaveAndExit">
+                    @(IsSaving ? "Saving…" : "Save all and exit")
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public int UnsavedDocumentCount { get; set; }
+    [Parameter] public bool HasPendingSettings { get; set; }
+    [Parameter] public bool IsSaving { get; set; }
+    [Parameter] public EventCallback SaveAndExit { get; set; }
+    [Parameter] public EventCallback DiscardAndExit { get; set; }
+    [Parameter] public EventCallback Cancel { get; set; }
+}

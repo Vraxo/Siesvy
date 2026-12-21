@@ -46,7 +46,10 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     private bool SourceOpen { get; set; }
     private bool ShortcutsOpen { get; set; }
     private bool SearchOpen { get; set; }
+    private bool CloseConfirmationOpen { get; set; }
     private bool _focusSearchOnRender;
+    private bool _isSavingAll;
+    private int UnsavedDocumentCount => OpenTabs.Count(tab => tab.Id == ActiveTabId ? Dirty : tab.Dirty);
     private List<OpenSheetTab> OpenTabs { get; } = [];
     private Guid ActiveTabId { get; set; }
     private int? SelectedRow { get; set; }
@@ -68,7 +71,7 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     private IJSObjectReference? _resizeModule;
     private DotNetObjectReference<SiesvyApp>? _selfReference;
     private CancellationTokenSource? _toastCancellation;
-    private readonly Dictionary<string, CancellationTokenSource> _settingsCancellations = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (CancellationTokenSource Cancellation, DocumentSidecar Settings, Task SaveTask)> _settingsCancellations = new(StringComparer.OrdinalIgnoreCase);
 
     private IReadOnlyList<int> VisibleColumnIndices =>
         Enumerable.Range(0, Table.ColumnCount).Where(index => !Settings.HiddenColumns.Contains(index)).ToArray();
@@ -140,6 +143,7 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     {
         if (firstRender)
         {
+            Host.RegisterCloseRequestHandler(RequestCloseConfirmation);
             try
             {
                 _resizeModule = await JavaScript.InvokeAsync<IJSObjectReference>("import", "./columnResize.js");
@@ -152,11 +156,22 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
             }
         }
 
+        Host.SetHasUnsavedWork(UnsavedDocumentCount > 0 || _settingsCancellations.Count > 0);
+
         if (_focusSearchOnRender && _resizeModule is not null)
         {
             _focusSearchOnRender = false;
             await _resizeModule.InvokeVoidAsync("focusSearch");
         }
+    }
+
+    private void RequestCloseConfirmation()
+    {
+        _ = InvokeAsync(() =>
+        {
+            CloseConfirmationOpen = true;
+            StateHasChanged();
+        });
     }
 
     private void LoadStarterSheet()
@@ -791,6 +806,92 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         ActivateTab(OpenTabs[Math.Min(index, OpenTabs.Count - 1)]);
     }
 
+    private void CancelExit()
+    {
+        CloseConfirmationOpen = false;
+        Host.SetHasUnsavedWork(UnsavedDocumentCount > 0 || _settingsCancellations.Count > 0);
+    }
+
+    private async Task DiscardAndExitAsync()
+    {
+        try
+        {
+            await CancelPendingSettingsSavesAsync();
+            CloseConfirmationOpen = false;
+            Host.SetHasUnsavedWork(false);
+            Host.CloseApplication();
+        }
+        catch (Exception exception)
+        {
+            AppDiagnostics.Write("Could not stop pending sheet settings saves before exit.", exception);
+            ShowToast("Could not safely discard pending settings. Keep the app open and try again.", "error");
+        }
+    }
+
+    private async Task SaveAllAndExitAsync()
+    {
+        if (_isSavingAll) return;
+        _isSavingAll = true;
+        await InvokeAsync(StateHasChanged);
+        try
+        {
+            StoreActiveTab();
+            await FlushPendingSettingsSavesAsync();
+            foreach (var tab in OpenTabs.Where(openTab => openTab.Dirty).ToArray())
+            {
+                var path = await Host.SaveAsync(tab.DocumentPath, tab.DocumentName, tab.Table.ToCsv(), tab.Settings, saveAs: false);
+                if (path is null) return;
+                tab.DocumentPath = path;
+                tab.DocumentName = Path.GetFileName(path);
+                tab.Dirty = false;
+            }
+
+            var activeTab = OpenTabs.FirstOrDefault(tab => tab.Id == ActiveTabId);
+            if (activeTab is not null) ActivateTab(activeTab);
+            CloseConfirmationOpen = false;
+            Host.SetHasUnsavedWork(false);
+            Host.CloseApplication();
+        }
+        catch (Exception exception)
+        {
+            AppDiagnostics.Write("Could not save all open sheets before exit.", exception);
+            ShowToast($"Could not save all sheets: {exception.Message}", "error");
+        }
+        finally
+        {
+            _isSavingAll = false;
+        }
+    }
+
+    private async Task FlushPendingSettingsSavesAsync()
+    {
+        foreach (var (path, pendingSave) in _settingsCancellations.ToArray())
+        {
+            pendingSave.Cancellation.Cancel();
+            await pendingSave.SaveTask;
+            await Host.SaveSettingsAsync(path, pendingSave.Settings);
+            RemovePendingSettingsSave(path, pendingSave.Cancellation);
+        }
+    }
+
+    private async Task CancelPendingSettingsSavesAsync()
+    {
+        var pendingSaves = _settingsCancellations.ToArray();
+        foreach (var (_, pendingSave) in pendingSaves) pendingSave.Cancellation.Cancel();
+        await Task.WhenAll(pendingSaves.Select(item => item.Value.SaveTask));
+        foreach (var (path, pendingSave) in pendingSaves)
+            RemovePendingSettingsSave(path, pendingSave.Cancellation);
+    }
+
+    private void RemovePendingSettingsSave(string path, CancellationTokenSource cancellation)
+    {
+        if (_settingsCancellations.TryGetValue(path, out var current)
+            && ReferenceEquals(current.Cancellation, cancellation))
+            _settingsCancellations.Remove(path);
+        cancellation.Dispose();
+        Host.SetHasUnsavedWork(UnsavedDocumentCount > 0 || _settingsCancellations.Count > 0);
+    }
+
     private void OpenSource()
     {
         SourceText = Table.ToCsv();
@@ -862,12 +963,12 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         var path = DocumentPath;
         if (_settingsCancellations.TryGetValue(path, out var previous))
         {
-            previous.Cancel();
-            previous.Dispose();
+            previous.Cancellation.Cancel();
+            previous.Cancellation.Dispose();
         }
         var cancellation = new CancellationTokenSource();
-        _settingsCancellations[path] = cancellation;
-        _ = SaveSettingsAfterDelay(path, Settings, cancellation);
+        var saveTask = SaveSettingsAfterDelay(path, Settings, cancellation);
+        _settingsCancellations[path] = (cancellation, Settings, saveTask);
     }
 
     private async Task SaveSettingsAfterDelay(string path, DocumentSidecar settings, CancellationTokenSource cancellation)
@@ -884,9 +985,10 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         }
         finally
         {
-            if (_settingsCancellations.TryGetValue(path, out var current) && ReferenceEquals(current, cancellation))
+            if (_settingsCancellations.TryGetValue(path, out var current) && ReferenceEquals(current.Cancellation, cancellation))
                 _settingsCancellations.Remove(path);
             cancellation.Dispose();
+            Host.SetHasUnsavedWork(UnsavedDocumentCount > 0 || _settingsCancellations.Count > 0);
         }
     }
 
@@ -1066,10 +1168,10 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     {
         _toastCancellation?.Cancel();
         _toastCancellation?.Dispose();
-        foreach (var cancellation in _settingsCancellations.Values)
+        foreach (var pendingSave in _settingsCancellations.Values)
         {
-            cancellation.Cancel();
-            cancellation.Dispose();
+            pendingSave.Cancellation.Cancel();
+            pendingSave.Cancellation.Dispose();
         }
         _settingsCancellations.Clear();
         if (_resizeModule is not null)
