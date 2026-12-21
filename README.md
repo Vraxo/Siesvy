@@ -4,7 +4,7 @@
 
 ## What’s here
 
-- CSV open/save and Save As through native OS file dialogs, plus launch-by-file support (`Siesvy path/to/file.csv`). Windows' **Open with** menu can be registered from the app; Linux and macOS integration notes are below.
+- CSV open/save and Save As through native OS file dialogs, launch-by-file support (`Siesvy path/to/file.csv`), and restoration of the last successfully opened file on normal startup. Windows' **Open with** menu can be registered from the app; Linux and macOS integration notes are below.
 - RFC 4180-style quoted fields, escaped quotes, embedded newlines, CRLF/LF input, ragged-row padding, and UTF-8 output.
 - Direct cell editing, column rename/reorder/delete, row move/delete, add row/column, multi-cell spreadsheet paste, search, sortable columns, undo/redo, and a raw-source editor.
 - Four built-in themes: **Monokai Pro** (the official Monokai Pro editor palette, used on cell contents as per-column ink as well as the chrome), Spectrum, Twilight, and Paper. Hidden columns, wrapping, auto-fit width/height, row numbers, and theme are remembered per CSV.
@@ -71,7 +71,7 @@ The sidecar is JSON and is intentionally separate from the CSV:
 }
 ```
 
-Sidecar settings are written on CSV save and are also persisted after display-setting changes while the desktop document is open. A sidecar is optional; missing settings use the defaults.
+Sidecar settings are written on CSV save and are also persisted after display-setting changes while the desktop document is open. A sidecar is optional; missing settings use the defaults. The most recently opened document path is stored separately in the per-user Siesvy app-data folder; an explicit command-line CSV path takes precedence on launch.
 
 ## Keyboard shortcuts
 

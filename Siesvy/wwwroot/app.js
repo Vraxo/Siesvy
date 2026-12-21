@@ -117,7 +117,7 @@
     }
   }
 
-  function snapshot() { return { columns: clone(state.columns), rows: clone(state.rows), sort: clone(state.sort) }; }
+  function snapshot() { return { columns: clone(state.columns), rows: clone(state.rows), sort: clone(state.sort), selected: clone(state.selected) }; }
   function pushHistory(value = snapshot()) {
     state.history.push(value);
     if (state.history.length > 120) state.history.shift();
@@ -128,6 +128,7 @@
     state.columns = clone(value.columns);
     state.rows = clone(value.rows);
     state.sort = clone(value.sort);
+    state.selected = clone(value.selected);
     state.settings.hiddenColumns = state.settings.hiddenColumns.filter(index => index < state.columns.length);
     setDirty(true);
     render();
@@ -252,7 +253,7 @@
     $('#table-body').innerHTML = rows.map((row, displayIndex) => {
       const originalIndex = row.__originalIndex ?? displayIndex;
       const rowNumber = state.settings.showRowNumbers ? `<td class="row-number"><span class="row-label">${originalIndex + 1}</span><span class="row-actions"><button data-row-action="up" data-row="${originalIndex}" title="Move row up">↑</button><button data-row-action="down" data-row="${originalIndex}" title="Move row down">↓</button><button data-row-action="delete" data-row="${originalIndex}" title="Delete row">×</button></span></td>` : '';
-      const cells = indices.map(index => `<td style="--column-ink:${columnColor(index)}"><textarea class="cell-input" data-row="${originalIndex}" data-column="${index}" rows="1" wrap="${state.settings.wrapText ? 'soft' : 'off'}" aria-label="${escapeHtml(state.columns[index] || `Column ${index + 1}`)}, row ${originalIndex + 1}" spellcheck="false">${escapeHtml(row[index] ?? '')}</textarea></td>`).join('');
+      const cells = indices.map(index => `<td class="${state.selected?.row === originalIndex && state.selected?.column === index ? 'selected-cell' : ''}" style="--column-ink:${columnColor(index)}"><textarea class="cell-input" data-row="${originalIndex}" data-column="${index}" rows="1" wrap="${state.settings.wrapText ? 'soft' : 'off'}" aria-label="${escapeHtml(state.columns[index] || `Column ${index + 1}`)}, row ${originalIndex + 1}" spellcheck="false">${escapeHtml(row[index] ?? '')}</textarea></td>`).join('');
       return `<tr class="${state.settings.autoHeight ? 'auto-height' : ''}" data-original-row="${originalIndex}">${rowNumber}${cells}<td class="row-end"></td></tr>`;
     }).join('');
     $('#data-table').style.width = state.settings.autoWidth ? `max(100%, ${totalWidth}px)` : '100%';
@@ -318,19 +319,24 @@
     state.rows.splice(position, 0, row);
     state.sort = null;
     setDirty(true); render();
-    const first = $(`#table-body input[data-row="${position}"][data-column="0"]`);
+    const first = $(`#table-body textarea[data-row="${position}"][data-column="0"]`);
     first?.focus();
     toast('New row added', 'success');
   }
   function deleteRow(index) {
     if (index < 0 || index >= state.rows.length) return;
-    pushHistory(); state.rows.splice(index, 1); state.sort = null; setDirty(true); render(); toast('Row deleted');
+    pushHistory(); state.rows.splice(index, 1); state.sort = null;
+    if (state.selected?.row === index) state.selected = null;
+    else if (state.selected?.row > index) state.selected.row--;
+    setDirty(true); render(); toast('Row deleted');
   }
   function deleteColumn(index) {
     if (state.columns.length <= 1) { toast('A sheet needs at least one column', 'error'); return; }
     const name = state.columns[index];
     pushHistory(); state.columns.splice(index, 1); state.rows.forEach(row => row.splice(index, 1));
     state.settings.hiddenColumns = state.settings.hiddenColumns.filter(hidden => hidden !== index).map(hidden => hidden > index ? hidden - 1 : hidden);
+    if (state.selected?.column === index) state.selected = null;
+    else if (state.selected?.column > index) state.selected.column--;
     setDirty(true); render(); toast(`${name || 'Column'} deleted`);
   }
   function moveColumn(from, to) {
@@ -340,6 +346,9 @@
     const hiddenItem = hidden.has(from);
     if (from < to) state.settings.hiddenColumns = state.settings.hiddenColumns.map(index => index === from ? to : index > from && index <= to ? index - 1 : index);
     else state.settings.hiddenColumns = state.settings.hiddenColumns.map(index => index === from ? to : index >= to && index < from ? index + 1 : index);
+    if (state.selected?.column === from) state.selected.column = to;
+    else if (from < to && state.selected?.column > from && state.selected.column <= to) state.selected.column--;
+    else if (from > to && state.selected?.column >= to && state.selected.column < from) state.selected.column++;
     const column = state.columns.splice(from, 1)[0]; state.columns.splice(to, 0, column);
     state.rows.forEach(row => { const value = row.splice(from, 1)[0]; row.splice(to, 0, value); });
     if (hiddenItem && !state.settings.hiddenColumns.includes(to)) state.settings.hiddenColumns.push(to);
@@ -347,7 +356,11 @@
   }
   function moveRow(from, to) {
     if (to < 0 || to >= state.rows.length || from === to) return;
-    pushHistory(); const row = state.rows.splice(from, 1)[0]; state.rows.splice(to, 0, row); state.sort = null; setDirty(true); render();
+    pushHistory();
+    if (state.selected?.row === from) state.selected.row = to;
+    else if (from < to && state.selected?.row > from && state.selected.row <= to) state.selected.row--;
+    else if (from > to && state.selected?.row >= to && state.selected.row < from) state.selected.row++;
+    const row = state.rows.splice(from, 1)[0]; state.rows.splice(to, 0, row); state.sort = null; setDirty(true); render();
   }
 
   function toggleColumn(index) {
@@ -390,7 +403,7 @@
 
   function startNew() {
     if (state.dirty && !window.confirm('Discard unsaved changes and start a new sheet?')) return;
-    state.columns = ['Column 1']; state.rows = []; state.path = null; state.name = 'Untitled.csv'; state.sort = null;
+    state.columns = ['Column 1']; state.rows = []; state.path = null; state.name = 'Untitled.csv'; state.sort = null; state.selected = null;
     state.settings.hiddenColumns = []; state.history = []; state.future = []; setDirty(false); render(); toast('Fresh sheet created', 'success');
   }
   function askOpen() {
@@ -400,7 +413,7 @@
   }
   function loadCsvText(text, name, path = null, settings = null) {
     const parsed = parseCsv(text);
-    state.columns = parsed.columns; state.rows = parsed.rows; state.path = path; state.name = name || 'Untitled.csv'; state.sort = null;
+    state.columns = parsed.columns; state.rows = parsed.rows; state.path = path; state.name = name || 'Untitled.csv'; state.sort = null; state.selected = null;
     state.history = []; state.future = [];
     if (settings) applySettings(settings);
     else {
@@ -419,7 +432,7 @@
       const parsed = parseCsv($('#source-editor').value);
       pushHistory(); state.columns = parsed.columns; state.rows = parsed.rows;
       state.settings.hiddenColumns = state.settings.hiddenColumns.filter(index => index < state.columns.length);
-      state.sort = null; setDirty(true); render(); $('#source-overlay').classList.add('hidden'); toast('Source applied to the sheet', 'success');
+      state.sort = null; state.selected = null; setDirty(true); render(); $('#source-overlay').classList.add('hidden'); toast('Source applied to the sheet', 'success');
     } catch (error) { $('#source-error').textContent = error.message; }
   }
 
@@ -521,6 +534,8 @@
 
   $('#table-body').addEventListener('focusin', event => {
     const input = event.target.closest('.cell-input'); if (!input) return;
+    $$('.selected-cell').forEach(cell => cell.classList.remove('selected-cell'));
+    input.closest('td').classList.add('selected-cell');
     state.selected = { row: Number(input.dataset.row), column: Number(input.dataset.column) };
     state.editBase = { snapshot: snapshot(), value: input.value, row: state.selected.row, column: state.selected.column };
     $('#selection-status').textContent = `${state.columns[state.selected.column] || `Column ${state.selected.column + 1}`} · row ${state.selected.row + 1}`;
