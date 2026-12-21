@@ -1115,6 +1115,35 @@ td.selected-cell {
   width: min(550px, 96vw);
   padding: 23px 25px;
 }
+.exit-panel {
+  width: min(460px, 96vw);
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  animation: panel-in 0.18s ease-out;
+}
+.exit-panel h2 {
+  margin: 5px 0 0;
+  color: var(--text);
+  font-size: 20px;
+  letter-spacing: -0.5px;
+}
+.exit-panel .panel-description {
+  margin-bottom: 20px;
+}
+.exit-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.exit-actions .button {
+  height: 30px;
+}
 .shortcuts-panel {
   width: min(470px, 96vw);
 }
