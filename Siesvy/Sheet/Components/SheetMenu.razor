@@ -1,8 +1,8 @@
 <nav class="menu-bar" aria-label="Main menu">
     <div class="menu-bar-left menu-group" aria-label="File">
-        <button class="menu-action" @onclick="() => InvokeAndClose(NewSheet)"><span class="menu-action-icon menu-plus">＋</span><span>New sheet</span></button>
-        <button class="menu-action" @onclick="() => InvokeAndClose(OpenCsv)"><svg viewBox="0 0 20 20"><path d="M2.5 5.5h6l1.7 2h7.3v8.8H2.5zM2.5 7.5V4h5l1.5 1.5" /></svg><span>Open CSV</span></button>
-        <button class="menu-action menu-action-primary" @onclick="() => InvokeAndClose(Save)"><svg viewBox="0 0 20 20"><path d="M4 3.5h10l2 2v11H4zM7 3.5v5h6v-5M7 16.5v-5h6v5" /></svg><span>Save</span></button>
+        <button class="menu-action" title="File actions" aria-haspopup="menu" aria-expanded="@(Popover == "file")" @onclick='args => TogglePopover.InvokeAsync(("file", args))' @onclick:stopPropagation="true">
+            <span>File</span><svg class="menu-chevron" viewBox="0 0 20 20"><path d="m5 7.5 5 5 5-5" /></svg>
+        </button>
     </div>
     <span class="menu-divider"></span>
     <div class="menu-actions menu-group menu-edit-group" aria-label="Edit">
@@ -22,12 +22,10 @@
 </nav>
 
 @code {
+    [Parameter] public string Popover { get; set; } = string.Empty;
     [Parameter] public int ColumnCount { get; set; }
     [Parameter] public bool CanUndo { get; set; }
     [Parameter] public bool CanRedo { get; set; }
-    [Parameter] public EventCallback NewSheet { get; set; }
-    [Parameter] public EventCallback OpenCsv { get; set; }
-    [Parameter] public EventCallback Save { get; set; }
     [Parameter] public EventCallback Undo { get; set; }
     [Parameter] public EventCallback Redo { get; set; }
     [Parameter] public EventCallback AddRow { get; set; }

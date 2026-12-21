@@ -1331,6 +1331,10 @@ td.selected-cell {
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.32);
   animation: panel-in 0.12s ease-out;
 }
+.file-popover {
+  min-width: 170px;
+  margin-top: 26px;
+}
 .popover-title {
   padding: 6px 8px 7px;
   color: var(--subtle);

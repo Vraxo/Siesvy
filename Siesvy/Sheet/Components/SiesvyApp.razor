@@ -1,6 +1,5 @@
 <div id="siesvy-root" class="app-shell theme-@Settings.Theme @(Settings.WrapText ? "wrap-text" : null)" style="@AppStyle" tabindex="-1" @onkeydown="HandleKeyDown">
-    <SheetMenu ColumnCount="@Table.ColumnCount" CanUndo="@_undoHistory.Any()" CanRedo="@_redoHistory.Any()"
-               NewSheet="@StartNew" OpenCsv="@OpenDocumentAsync" Save="@SaveCurrentDocumentAsync"
+    <SheetMenu Popover="@Popover" ColumnCount="@Table.ColumnCount" CanUndo="@_undoHistory.Any()" CanRedo="@_redoHistory.Any()"
                Undo="@Undo" Redo="@Redo" AddRow="@AddRow" AddColumn="@AddColumn"
                OpenSource="@OpenSource" OpenSettings="@OpenSettings" TogglePopover="@HandleMenuPopover"
                ClosePopover="@ClosePopover" />
@@ -29,7 +28,9 @@
 
     <SheetPopoverLayer Popover="@Popover" PopoverPosition="@PopoverPosition" Table="@Table" Settings="@Settings"
                        ContextRow="@ContextRow" ContextColumn="@ContextColumn" ColumnColor="@ColumnColor"
-                       ToggleColumn="@ToggleColumn" UpdateSetting="@UpdateSetting" SaveDocument="@SaveDocumentAsync"
+                       NewSheet="@StartNew" OpenCsv="@OpenDocumentAsync" SaveCurrent="@SaveCurrentDocumentAsync"
+                       ClosePopover="@ClosePopover" ToggleColumn="@ToggleColumn" UpdateSetting="@UpdateSetting"
+                       SaveDocument="@SaveDocumentAsync"
                        DownloadBlankCsv="@DownloadBlankCsv" RegisterAssociation="@RegisterAssociation"
                        OpenShortcuts="@OpenShortcuts" ShowAbout="@ShowAbout"
                        MoveRow="@(move => MoveRow(move.From, move.To))" DeleteRow="@DeleteRow"
