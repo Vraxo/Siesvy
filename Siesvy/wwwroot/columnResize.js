@@ -6,6 +6,15 @@ export function bind(headerId, dotnet) {
 
   let activeResize = null;
   let resizeFrame = 0;
+  let searchTimer = 0;
+  const searchInput = root.querySelector(".search-box input");
+  const search = () => {
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => {
+      searchTimer = 0;
+      void dotnet.invokeMethodAsync("Search", searchInput.value);
+    }, 120);
+  };
   const textareaWidths = new WeakMap();
   const fitCellHeight = (textarea) => {
     if (!root.classList.contains("auto-height-enabled")) {
@@ -106,24 +115,40 @@ export function bind(headerId, dotnet) {
       fitCellHeight(textarea);
     }
   });
-  const observeCellTextareas = () => {
-    root.querySelectorAll(".cell-input").forEach((textarea) => {
-      if (observedTextareas.has(textarea)) return;
-      observedTextareas.add(textarea);
-      cellResizeObserver.observe(textarea);
-    });
+  const observeCellTextarea = (textarea) => {
+    if (observedTextareas.has(textarea)) return;
+    observedTextareas.add(textarea);
+    cellResizeObserver.observe(textarea);
+    fitCellHeight(textarea);
   };
-  const cellMutationObserver = new MutationObserver(() => {
-    observeCellTextareas();
-    scheduleCellHeightFit();
+  const observeCellTextareas = (node) => {
+    if (!(node instanceof Element)) return;
+    if (node.matches(".cell-input")) observeCellTextarea(node);
+    node.querySelectorAll(".cell-input").forEach(observeCellTextarea);
+  };
+  const cellMutationObserver = new MutationObserver((records) => {
+    for (const record of records) {
+      if (record.type === "characterData") {
+        const textarea = record.target.parentElement?.closest(".cell-input");
+        if (textarea) fitCellHeight(textarea);
+        continue;
+      }
+      record.addedNodes.forEach((node) => {
+        observeCellTextareas(node);
+        if (node.nodeType === Node.TEXT_NODE) {
+          const textarea = node.parentElement?.closest(".cell-input");
+          if (textarea) fitCellHeight(textarea);
+        }
+      });
+    }
   });
   cellMutationObserver.observe(root, {
     subtree: true,
     childList: true,
     characterData: true,
-    attributes: true,
-    attributeFilter: ["class"],
   });
+  const settingsObserver = new MutationObserver(scheduleCellHeightFit);
+  settingsObserver.observe(root, { attributes: true, attributeFilter: ["class"] });
 
   const keyDown = (event) => {
     const handle = event.target.closest("[data-resize-column]");
@@ -184,7 +209,8 @@ export function bind(headerId, dotnet) {
   root.addEventListener("dblclick", doubleClick);
   root.addEventListener("keydown", keyDown);
   root.addEventListener("input", input);
-  observeCellTextareas();
+  searchInput?.addEventListener("input", search);
+  root.querySelectorAll(".cell-input").forEach(observeCellTextarea);
   fitCellHeights();
   document.addEventListener("keydown", keyDown);
   document.addEventListener("paste", paste);
@@ -196,9 +222,12 @@ export function bind(headerId, dotnet) {
     root.removeEventListener("dblclick", doubleClick);
     root.removeEventListener("keydown", keyDown);
     root.removeEventListener("input", input);
+    searchInput?.removeEventListener("input", search);
+    window.clearTimeout(searchTimer);
     document.removeEventListener("keydown", keyDown);
     document.removeEventListener("paste", paste);
     cellMutationObserver.disconnect();
+    settingsObserver.disconnect();
     cellResizeObserver.disconnect();
     if (resizeFrame) cancelAnimationFrame(resizeFrame);
   });

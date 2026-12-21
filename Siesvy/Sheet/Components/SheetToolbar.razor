@@ -1,10 +1,9 @@
 <div class="toolbar">
     <div class="toolbar-left">
-        <div class="search-box"><svg viewBox="0 0 20 20"><circle cx="8.8" cy="8.8" r="5.6" /><path d="m13 13 4 4" /></svg><input type="search" placeholder="Find in sheet…" aria-label="Find in sheet" value="@SearchQuery" @oninput="SearchChanged" /><kbd>⌘ F</kbd></div>
+        <div class="search-box"><svg viewBox="0 0 20 20"><circle cx="8.8" cy="8.8" r="5.6" /><path d="m13 13 4 4" /></svg><input type="search" placeholder="Find in sheet…" aria-label="Find in sheet" value="@SearchQuery" /><kbd>⌘ F</kbd></div>
     </div>
 </div>
 
 @code {
     [Parameter] public string SearchQuery { get; set; } = string.Empty;
-    [Parameter] public EventCallback<ChangeEventArgs> SearchChanged { get; set; }
 }
