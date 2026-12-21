@@ -153,18 +153,23 @@ internal static class AppDiagnostics
 
     public static void Write(string message, Exception? exception = null)
     {
-        try
-        {
-            var path = LogPath;
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var detail = exception is null ? string.Empty : Environment.NewLine + exception;
-            lock (Gate)
-                File.AppendAllText(path, $"[{DateTimeOffset.UtcNow:O}] {message}{detail}{Environment.NewLine}");
-        }
+        var detail = exception is null ? string.Empty : Environment.NewLine + exception;
+        var entry = $"[{DateTimeOffset.UtcNow:O}] {message}{detail}{Environment.NewLine}";
+        try { Append(LogPath, entry); }
         catch
         {
-            // Diagnostics must never prevent the application from starting.
+            try { Append(Path.Combine(Path.GetTempPath(), "Siesvy", "app.log"), entry); }
+            catch
+            {
+                // Diagnostics must never prevent the application from starting.
+            }
         }
+    }
+
+    private static void Append(string path, string entry)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        lock (Gate) File.AppendAllText(path, entry);
     }
 }
 
