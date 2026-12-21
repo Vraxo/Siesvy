@@ -274,7 +274,7 @@
     const rows = state.sort ? sortedRows() : state.rows;
     $('#table-body').innerHTML = rows.map((row, displayIndex) => {
       const originalIndex = row.__originalIndex ?? displayIndex;
-      const rowNumber = state.settings.showRowNumbers ? `<td class="row-number"><span class="row-label">${originalIndex + 1}</span><span class="row-actions"><button data-row-action="up" data-row="${originalIndex}" title="Move row up">↑</button><button data-row-action="down" data-row="${originalIndex}" title="Move row down">↓</button><button data-row-action="delete" data-row="${originalIndex}" title="Delete row">×</button></span></td>` : '';
+      const rowNumber = state.settings.showRowNumbers ? `<td class="row-number">${originalIndex + 1}</td>` : '';
       const cells = indices.map(index => `<td class="${state.selected?.row === originalIndex && state.selected?.column === index ? 'selected-cell' : ''}" style="--column-ink:${columnColor(index)}"><textarea class="cell-input" data-row="${originalIndex}" data-column="${index}" rows="1" wrap="${state.settings.wrapText ? 'soft' : 'off'}" aria-label="${escapeHtml(state.columns[index] || `Column ${index + 1}`)}, row ${originalIndex + 1}" spellcheck="false">${escapeHtml(row[index] ?? '')}</textarea></td>`).join('');
       return `<tr class="${state.settings.autoHeight ? 'auto-height' : ''}" data-original-row="${originalIndex}">${rowNumber}${cells}<td class="row-end"></td></tr>`;
     }).join('');
@@ -570,13 +570,6 @@
     const input = event.target.closest('.cell-input'); if (!input || !state.editBase) return;
     const base = state.editBase; state.editBase = null;
     if (base.value !== input.value) { state.history.push(base.snapshot); if (state.history.length > 120) state.history.shift(); state.future.length = 0; updateUndoButtons(); }
-  });
-  $('#table-body').addEventListener('click', event => {
-    const action = event.target.closest('[data-row-action]'); if (!action) return;
-    const index = Number(action.dataset.row), kind = action.dataset.rowAction;
-    if (kind === 'delete') deleteRow(index);
-    else if (kind === 'up') moveRow(index, index - 1);
-    else if (kind === 'down') moveRow(index, index + 1);
   });
   $('#table-body').addEventListener('contextmenu', event => {
     const row = event.target.closest('tr[data-original-row]'); if (!row) return;
