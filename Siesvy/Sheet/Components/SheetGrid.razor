@@ -22,16 +22,16 @@
                         {
                             var type = GetColumnType(column);
                             var heading = Table.Columns[column];
-                            <th data-column="@column" title="@HeaderTooltip(column, type)" @oncontextmenu="args => ShowColumnMenu(args, column)" @oncontextmenu:preventDefault="true">
+                            <th data-column="@column" title="@HeaderTooltip(column, type)" @oncontextmenu="args => ShowColumnMenu.InvokeAsync((args, column))" @oncontextmenu:preventDefault="true">
                                 <div class="header-wrap">
                                     <i class="header-color" style="background:@ColumnColor(column)"></i>
                                     @if (EditingColumnIndex == column)
                                     {
-                                        <input class="header-editor" value="@EditingColumnName" @oninput="args => EditingColumnNameChanged(args.Value?.ToString() ?? string.Empty)" @onblur="CommitColumnRename" @onkeydown="HandleRenameKey" />
+                                        <input class="header-editor" value="@EditingColumnName" @oninput="args => EditingColumnNameChanged.InvokeAsync(args.Value?.ToString() ?? string.Empty)" @onblur="CommitColumnRename" @onkeydown="HandleRenameKey" />
                                     }
                                     else
                                     {
-                                        <span class="header-name" @onclick="() => SortColumn(column)" @ondblclick="() => BeginRenameColumn(column)">@(heading)@(SortGlyph(column))</span>
+                                        <span class="header-name" @onclick="() => SortColumn.InvokeAsync(column)" @ondblclick="() => BeginRenameColumn.InvokeAsync(column)">@(heading)@(SortGlyph(column))</span>
                                         <span class="header-type" title="@type.Name" aria-label="@type.Name">@type.Label</span>
                                     }
                                     <span class="column-resize-handle" data-resize-column="@column" role="separator" aria-orientation="vertical" aria-valuemin="90" aria-valuemax="1000" aria-valuenow="@ColumnWidth(column)" aria-label="Resize @heading" tabindex="0" title="Drag to resize · double-click or press Home to autofit · arrow keys adjust"></span>
@@ -43,13 +43,13 @@
                 </thead>
                 <tbody id="table-body">
                     <Virtualize Items="VisibleRows" Context="visibleRow" ItemSize="@((float)Settings.RowHeight)" SpacerElement="tr">
-                        <tr @key="visibleRow" class="@(Settings.AutoHeight ? "auto-height" : null)" data-original-row="@visibleRow" @oncontextmenu="args => ShowRowMenu(args, visibleRow)" @oncontextmenu:preventDefault="true">
+                        <tr @key="visibleRow" class="@(Settings.AutoHeight ? "auto-height" : null)" data-original-row="@visibleRow" @oncontextmenu="args => ShowRowMenu.InvokeAsync((args, visibleRow))" @oncontextmenu:preventDefault="true">
                             @if (Settings.ShowRowNumbers) { <td class="row-number">@(visibleRow + 1)</td> }
                             @foreach (var column in VisibleColumnIndices)
                             {
                                 var cell = Table.GetCell(visibleRow, column);
                                 <td class="@(IsSelected(visibleRow, column) ? "selected-cell" : null)" style="--column-ink:@ColumnColor(column)">
-                                    <textarea class="cell-input" data-row="@visibleRow" data-column="@column" rows="@(Settings.AutoHeight ? CellRows(cell) : 1)" wrap="@(Settings.WrapText ? "soft" : "off")" aria-label="@Table.Columns[column], row @(visibleRow + 1)" spellcheck="false" @onfocus="() => SelectCell(visibleRow, column)" @onchange="args => ChangeCell(visibleRow, column, args.Value?.ToString())">@cell</textarea>
+                                    <textarea class="cell-input" data-row="@visibleRow" data-column="@column" rows="@(Settings.AutoHeight ? CellRows(cell) : 1)" wrap="@(Settings.WrapText ? "soft" : "off")" aria-label="@Table.Columns[column], row @(visibleRow + 1)" spellcheck="false" @onfocus="() => SelectCell.InvokeAsync((visibleRow, column))" @onchange="args => ChangeCell.InvokeAsync((visibleRow, column, args.Value?.ToString()))">@cell</textarea>
                                 </td>
                             }
                             <td class="row-end"></td>
@@ -77,14 +77,14 @@
     [Parameter] public Func<int, int, bool> IsSelected { get; set; } = default!;
     [Parameter] public Func<string, int> CellRows { get; set; } = default!;
     [Parameter] public Func<int, int> ColumnWidth { get; set; } = default!;
-    [Parameter] public Action AddColumn { get; set; } = default!;
-    [Parameter] public Action<int> SortColumn { get; set; } = default!;
-    [Parameter] public Action<int> BeginRenameColumn { get; set; } = default!;
-    [Parameter] public Action CommitColumnRename { get; set; } = default!;
-    [Parameter] public Func<KeyboardEventArgs, Task> HandleRenameKey { get; set; } = default!;
-    [Parameter] public Action<MouseEventArgs, int> ShowColumnMenu { get; set; } = default!;
-    [Parameter] public Action<int, int> SelectCell { get; set; } = default!;
-    [Parameter] public Action<int, int, string?> ChangeCell { get; set; } = default!;
-    [Parameter] public Action<MouseEventArgs, int> ShowRowMenu { get; set; } = default!;
-    [Parameter] public Action<string> EditingColumnNameChanged { get; set; } = default!;
+    [Parameter] public EventCallback AddColumn { get; set; }
+    [Parameter] public EventCallback<int> SortColumn { get; set; }
+    [Parameter] public EventCallback<int> BeginRenameColumn { get; set; }
+    [Parameter] public EventCallback CommitColumnRename { get; set; }
+    [Parameter] public EventCallback<KeyboardEventArgs> HandleRenameKey { get; set; }
+    [Parameter] public EventCallback<(MouseEventArgs Args, int Index)> ShowColumnMenu { get; set; }
+    [Parameter] public EventCallback<(int Row, int Column)> SelectCell { get; set; }
+    [Parameter] public EventCallback<(int Row, int Column, string? Value)> ChangeCell { get; set; }
+    [Parameter] public EventCallback<(MouseEventArgs Args, int Index)> ShowRowMenu { get; set; }
+    [Parameter] public EventCallback<string> EditingColumnNameChanged { get; set; }
 }

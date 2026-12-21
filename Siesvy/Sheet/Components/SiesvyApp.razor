@@ -1,10 +1,11 @@
-<div id="siesvy-root" class="app-shell theme-@Settings.Theme @(Settings.WrapText ? "wrap-text" : null)" style="@AppStyle" tabindex="-1" @onclick="ClosePopover" @onkeydown="HandleKeyDown">
+<div id="siesvy-root" class="app-shell theme-@Settings.Theme @(Settings.WrapText ? "wrap-text" : null)" style="@AppStyle" tabindex="-1" @onkeydown="HandleKeyDown">
     <SheetMenu ColumnCount="@Table.ColumnCount" CanUndo="@_undoHistory.Any()" CanRedo="@_redoHistory.Any()"
                NewSheet="@StartNew" OpenCsv="@OpenDocumentAsync" Save="@SaveCurrentDocumentAsync"
                Undo="@Undo" Redo="@Redo" AddRow="@AddRow" AddColumn="@AddColumn"
-               OpenSource="@OpenSource" OpenSettings="@OpenSettings" TogglePopover="@TogglePopover" />
+               OpenSource="@OpenSource" OpenSettings="@OpenSettings" TogglePopover="@HandleMenuPopover"
+               ClosePopover="@ClosePopover" />
 
-    <div class="workspace">
+    <div class="workspace" @onclick="ClosePopover">
         <main class="main-content">
             <SheetToolbar SearchQuery="@SearchQuery" SearchChanged="OnSearchChanged" />
             <SheetGrid Table="@Table" Settings="@Settings" VisibleColumnIndices="@VisibleColumnIndices"
@@ -14,22 +15,25 @@
                        IsSelected="@IsSelected" CellRows="@CellRows" ColumnWidth="@ColumnWidth"
                        AddColumn="@AddColumn" SortColumn="@SortColumn" BeginRenameColumn="@BeginRenameColumn"
                        CommitColumnRename="@CommitColumnRename" HandleRenameKey="@HandleRenameKey"
-                       ShowColumnMenu="@ShowColumnMenu"
-                       SelectCell="@SelectCell" ChangeCell="@ChangeCell" ShowRowMenu="@ShowRowMenu"
+                       ShowColumnMenu="@(menu => ShowColumnMenu(menu.Args, menu.Index))"
+                       SelectCell="@(cell => SelectCell(cell.Row, cell.Column))"
+                       ChangeCell="@(cell => ChangeCell(cell.Row, cell.Column, cell.Value))"
+                       ShowRowMenu="@(menu => ShowRowMenu(menu.Args, menu.Index))"
                        EditingColumnNameChanged="@SetEditingColumnName" />
         </main>
     </div>
 
     <SheetStatusBar DocumentName="@DocumentName" Dirty="@Dirty" SelectionSummary="@SelectionSummary"
                     DatasetSummary="@DatasetSummary" SaveStatus="@SaveStatus" CsvByteCount="@CsvByteCount"
-                    AddRow="@AddRow" />
+                    AddRow="@AddRow" ClosePopover="@ClosePopover" />
 
     <SheetPopoverLayer Popover="@Popover" PopoverPosition="@PopoverPosition" Table="@Table" Settings="@Settings"
                        ContextRow="@ContextRow" ContextColumn="@ContextColumn" ColumnColor="@ColumnColor"
                        ToggleColumn="@ToggleColumn" UpdateSetting="@UpdateSetting" SaveDocument="@SaveDocumentAsync"
                        DownloadBlankCsv="@DownloadBlankCsv" RegisterAssociation="@RegisterAssociation"
-                       OpenShortcuts="@OpenShortcuts" ShowAbout="@ShowAbout" MoveRow="@MoveRow"
-                       DeleteRow="@DeleteRow" BeginRenameColumn="@BeginRenameColumn" MoveColumn="@MoveColumn"
+                       OpenShortcuts="@OpenShortcuts" ShowAbout="@ShowAbout"
+                       MoveRow="@(move => MoveRow(move.From, move.To))" DeleteRow="@DeleteRow"
+                       BeginRenameColumn="@BeginRenameColumn" MoveColumn="@(move => MoveColumn(move.From, move.To))"
                        DeleteColumn="@DeleteColumn" />
 
     <CsvSourceDialog IsOpen="@SourceOpen" SourceText="@SourceText" SourceTextChanged="@SetSourceText"

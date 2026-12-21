@@ -12,5 +12,5 @@
 @code {
     private static void StopBubble() { }
     [Parameter] public bool IsOpen { get; set; }
-    [Parameter] public Action Close { get; set; } = default!;
+    [Parameter] public EventCallback Close { get; set; }
 }

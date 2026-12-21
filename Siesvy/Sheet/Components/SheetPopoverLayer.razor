@@ -4,7 +4,7 @@
         <div class="popover-title">Visible columns</div>
         @foreach (var pair in Table.Columns.Select((name, index) => (name, index)))
         {
-            <button class="popover-option @(Settings.HiddenColumns.Contains(pair.index) ? null : "checked")" @onclick="() => ToggleColumn(pair.index)"><span class="column-option-color" style="color:@ColumnColor(pair.index)">●</span>@pair.name<span class="check-mark"></span></button>
+            <button class="popover-option @(Settings.HiddenColumns.Contains(pair.index) ? null : "checked")" @onclick="() => ToggleColumn.InvokeAsync(pair.index)"><span class="column-option-color" style="color:@ColumnColor(pair.index)">●</span>@pair.name<span class="check-mark"></span></button>
         }
     </div>
 }
@@ -12,16 +12,16 @@
 {
     <div class="context-popover view-popover" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
         <div class="popover-title">View options</div>
-        <label class="popover-option view-option"><input type="checkbox" checked="@Settings.WrapText" @onchange="args => UpdateSetting(Settings with { WrapText = IsChecked(args) })" /><span>Wrap cell content</span></label>
-        <label class="popover-option view-option"><input type="checkbox" checked="@Settings.AutoWidth" @onchange="args => UpdateSetting(Settings with { AutoWidth = IsChecked(args) })" /><span>Auto-fit column widths</span></label>
-        <label class="popover-option view-option"><input type="checkbox" checked="@Settings.AutoHeight" @onchange="args => UpdateSetting(Settings with { AutoHeight = IsChecked(args) })" /><span>Auto-fit row heights</span></label>
-        <label class="popover-option view-option"><input type="checkbox" checked="@Settings.ShowRowNumbers" @onchange="args => UpdateSetting(Settings with { ShowRowNumbers = IsChecked(args) })" /><span>Show row numbers</span></label>
+        <label class="popover-option view-option"><input type="checkbox" checked="@Settings.WrapText" @onchange="args => UpdateSetting.InvokeAsync(Settings with { WrapText = IsChecked(args) })" /><span>Wrap cell content</span></label>
+        <label class="popover-option view-option"><input type="checkbox" checked="@Settings.AutoWidth" @onchange="args => UpdateSetting.InvokeAsync(Settings with { AutoWidth = IsChecked(args) })" /><span>Auto-fit column widths</span></label>
+        <label class="popover-option view-option"><input type="checkbox" checked="@Settings.AutoHeight" @onchange="args => UpdateSetting.InvokeAsync(Settings with { AutoHeight = IsChecked(args) })" /><span>Auto-fit row heights</span></label>
+        <label class="popover-option view-option"><input type="checkbox" checked="@Settings.ShowRowNumbers" @onchange="args => UpdateSetting.InvokeAsync(Settings with { ShowRowNumbers = IsChecked(args) })" /><span>Show row numbers</span></label>
     </div>
 }
 @if (Popover == "more")
 {
     <div class="context-popover" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
-        <button class="popover-option" @onclick="() => SaveDocument(true)">Save as…</button>
+        <button class="popover-option" @onclick="() => SaveDocument.InvokeAsync(true)">Save as…</button>
         <button class="popover-option" @onclick="DownloadBlankCsv">Download blank CSV</button>
         <button class="popover-option" @onclick="RegisterAssociation">Set as a CSV app…</button>
         <button class="popover-option" @onclick="OpenShortcuts">Keyboard shortcuts…</button>
@@ -31,18 +31,18 @@
 @if (Popover == "row")
 {
     <div class="context-popover" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
-        <button class="popover-option" disabled="@(ContextRow <= 0)" @onclick="() => MoveRow(ContextRow, ContextRow - 1)">Move row up</button>
-        <button class="popover-option" disabled="@(ContextRow >= Table.RowCount - 1)" @onclick="() => MoveRow(ContextRow, ContextRow + 1)">Move row down</button>
-        <button class="popover-option column-delete-option" @onclick="() => DeleteRow(ContextRow)">Delete row</button>
+        <button class="popover-option" disabled="@(ContextRow <= 0)" @onclick="() => MoveRow.InvokeAsync((ContextRow, ContextRow - 1))">Move row up</button>
+        <button class="popover-option" disabled="@(ContextRow >= Table.RowCount - 1)" @onclick="() => MoveRow.InvokeAsync((ContextRow, ContextRow + 1))">Move row down</button>
+        <button class="popover-option column-delete-option" @onclick="() => DeleteRow.InvokeAsync(ContextRow)">Delete row</button>
     </div>
 }
 @if (Popover == "column")
 {
     <div class="context-popover" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
-        <button class="popover-option" @onclick="() => BeginRenameColumn(ContextColumn)">Rename column</button>
-        <button class="popover-option" disabled="@(ContextColumn <= 0)" @onclick="() => MoveColumn(ContextColumn, ContextColumn - 1)">Move left</button>
-        <button class="popover-option" disabled="@(ContextColumn >= Table.ColumnCount - 1)" @onclick="() => MoveColumn(ContextColumn, ContextColumn + 1)">Move right</button>
-        <button class="popover-option column-delete-option" disabled="@(Table.ColumnCount <= 1)" @onclick="() => DeleteColumn(ContextColumn)">Delete column</button>
+        <button class="popover-option" @onclick="() => BeginRenameColumn.InvokeAsync(ContextColumn)">Rename column</button>
+        <button class="popover-option" disabled="@(ContextColumn <= 0)" @onclick="() => MoveColumn.InvokeAsync((ContextColumn, ContextColumn - 1))">Move left</button>
+        <button class="popover-option" disabled="@(ContextColumn >= Table.ColumnCount - 1)" @onclick="() => MoveColumn.InvokeAsync((ContextColumn, ContextColumn + 1))">Move right</button>
+        <button class="popover-option column-delete-option" disabled="@(Table.ColumnCount <= 1)" @onclick="() => DeleteColumn.InvokeAsync(ContextColumn)">Delete column</button>
     </div>
 }
 
@@ -55,18 +55,18 @@
     [Parameter] public int ContextRow { get; set; }
     [Parameter] public int ContextColumn { get; set; }
     [Parameter] public Func<int, string> ColumnColor { get; set; } = default!;
-    [Parameter] public Action<int> ToggleColumn { get; set; } = default!;
-    [Parameter] public Action<DocumentSidecar> UpdateSetting { get; set; } = default!;
-    [Parameter] public Func<bool, Task> SaveDocument { get; set; } = default!;
-    [Parameter] public Func<Task> DownloadBlankCsv { get; set; } = default!;
-    [Parameter] public Action RegisterAssociation { get; set; } = default!;
-    [Parameter] public Action OpenShortcuts { get; set; } = default!;
-    [Parameter] public Action ShowAbout { get; set; } = default!;
-    [Parameter] public Action<int, int> MoveRow { get; set; } = default!;
-    [Parameter] public Action<int> DeleteRow { get; set; } = default!;
-    [Parameter] public Action<int> BeginRenameColumn { get; set; } = default!;
-    [Parameter] public Action<int, int> MoveColumn { get; set; } = default!;
-    [Parameter] public Action<int> DeleteColumn { get; set; } = default!;
+    [Parameter] public EventCallback<int> ToggleColumn { get; set; }
+    [Parameter] public EventCallback<DocumentSidecar> UpdateSetting { get; set; }
+    [Parameter] public EventCallback<bool> SaveDocument { get; set; }
+    [Parameter] public EventCallback DownloadBlankCsv { get; set; }
+    [Parameter] public EventCallback RegisterAssociation { get; set; }
+    [Parameter] public EventCallback OpenShortcuts { get; set; }
+    [Parameter] public EventCallback ShowAbout { get; set; }
+    [Parameter] public EventCallback<(int From, int To)> MoveRow { get; set; }
+    [Parameter] public EventCallback<int> DeleteRow { get; set; }
+    [Parameter] public EventCallback<int> BeginRenameColumn { get; set; }
+    [Parameter] public EventCallback<(int From, int To)> MoveColumn { get; set; }
+    [Parameter] public EventCallback<int> DeleteColumn { get; set; }
 
     private static bool IsChecked(ChangeEventArgs args) => args.Value is bool value && value;
 }
