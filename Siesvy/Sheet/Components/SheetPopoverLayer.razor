@@ -1,6 +1,6 @@
 @if (Popover == "file")
 {
-    <div class="context-popover menu-popover" role="menu" aria-label="File" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
+    <div class="menu-dropdown menu-popover" role="menu" aria-label="File" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
         <button class="popover-option" role="menuitem" @onclick="() => RunMenuAction(NewSheet)">New sheet</button>
         <button class="popover-option" role="menuitem" @onclick="() => RunMenuAction(OpenCsv)">Open CSV…</button>
         <span class="menu-popover-divider"></span>
@@ -12,21 +12,21 @@
 }
 @if (Popover == "edit")
 {
-    <div class="context-popover menu-popover" role="menu" aria-label="Edit" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
+    <div class="menu-dropdown menu-popover" role="menu" aria-label="Edit" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
         <button class="popover-option" role="menuitem" disabled="@(!CanUndo)" @onclick="() => RunMenuAction(Undo)">Undo <kbd>Ctrl Z</kbd></button>
         <button class="popover-option" role="menuitem" disabled="@(!CanRedo)" @onclick="() => RunMenuAction(Redo)">Redo <kbd>Ctrl Shift Z</kbd></button>
     </div>
 }
 @if (Popover == "insert")
 {
-    <div class="context-popover menu-popover" role="menu" aria-label="Insert" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
+    <div class="menu-dropdown menu-popover" role="menu" aria-label="Insert" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
         <button class="popover-option" role="menuitem" @onclick="() => RunMenuAction(AddRow)">Add row</button>
         <button class="popover-option" role="menuitem" @onclick="() => RunMenuAction(AddColumn)">Add column</button>
     </div>
 }
 @if (Popover == "columns")
 {
-    <div class="context-popover menu-popover" role="menu" aria-label="Columns" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
+    <div class="menu-dropdown menu-popover" role="menu" aria-label="Columns" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
         <div class="popover-title">Visible columns</div>
         @foreach (var pair in Table.Columns.Select((name, index) => (name, index)))
         {
@@ -36,7 +36,7 @@
 }
 @if (Popover == "view")
 {
-    <div class="context-popover menu-popover view-popover" role="menu" aria-label="View" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
+    <div class="menu-dropdown menu-popover view-popover" role="menu" aria-label="View" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
         <button class="popover-option" role="menuitem" @onclick='async args => await TogglePopover.InvokeAsync(("columns", args))'>Show or hide columns…</button>
         <span class="menu-popover-divider"></span>
         <label class="popover-option view-option"><input type="checkbox" checked="@Settings.WrapText" @onchange="args => UpdateSetting.InvokeAsync(Settings with { WrapText = IsChecked(args) })" /><span>Wrap cell content</span></label>
@@ -47,7 +47,7 @@
 }
 @if (Popover == "tools")
 {
-    <div class="context-popover menu-popover" role="menu" aria-label="Tools" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
+    <div class="menu-dropdown menu-popover" role="menu" aria-label="Tools" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
         <button class="popover-option" role="menuitem" @onclick="() => RunMenuAction(OpenSource)">CSV source…</button>
         <button class="popover-option" role="menuitem" @onclick="() => RunMenuAction(OpenSettings)">Settings…</button>
         <span class="menu-popover-divider"></span>
@@ -56,7 +56,7 @@
 }
 @if (Popover == "help")
 {
-    <div class="context-popover menu-popover" role="menu" aria-label="Help" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
+    <div class="menu-dropdown menu-popover" role="menu" aria-label="Help" style="@PopoverPosition" @onclick="StopBubble" @onclick:stopPropagation="true">
         <button class="popover-option" role="menuitem" @onclick="() => RunMenuAction(OpenShortcuts)">Keyboard shortcuts…</button>
         <button class="popover-option" role="menuitem" @onclick="() => RunMenuAction(ShowAbout)">About Siesvy</button>
     </div>
