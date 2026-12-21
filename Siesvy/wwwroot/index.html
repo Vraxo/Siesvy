@@ -106,7 +106,11 @@
         const panel = document.getElementById('startup-error');
         if (!panel) return;
         panel.hidden = false;
-        panel.textContent = `Siesvy could not finish starting.\n\n${message}\n\nPlease share this message with support.`;
+        panel.textContent = `Siesvy could not finish starting.\n\n${message}\n\nA diagnostic log is being written to your Siesvy app-data folder as app.log. If that file is missing, check the system temp folder under Siesvy/app.log.`;
+        try {
+          if (window.external && typeof window.external.sendMessage === 'function')
+            window.external.sendMessage(JSON.stringify({ action: 'startup-error', message: String(message) }));
+        } catch (_) { /* the visible message remains available if the host bridge is down */ }
       };
       window.addEventListener('error', event => {
         const message = event.target === window
