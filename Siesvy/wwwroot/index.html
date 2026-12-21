@@ -99,6 +99,24 @@
     <button class="popover-option" id="about-option">About Siesvy</button>
   </div>
 
+  <div id="startup-error" role="alert" hidden style="position:fixed;z-index:99999;inset:16px 16px auto;padding:16px 18px;border:1px solid #d16a78;border-radius:8px;background:#fff7f7;color:#271d20;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;box-shadow:0 8px 30px #0005;white-space:pre-wrap;overflow-wrap:anywhere"></div>
+  <script>
+    (() => {
+      const report = message => {
+        const panel = document.getElementById('startup-error');
+        if (!panel) return;
+        panel.hidden = false;
+        panel.textContent = `Siesvy could not finish starting.\n\n${message}\n\nPlease share this message with support.`;
+      };
+      window.addEventListener('error', event => {
+        const message = event.target === window
+          ? `${event.message || 'JavaScript error'} (${event.filename || 'app'}, line ${event.lineno || '?'})`
+          : `Could not load ${event.target?.src || event.target?.href || 'a required app resource'}`;
+        report(message);
+      }, true);
+      window.addEventListener('unhandledrejection', event => report(String(event.reason?.stack || event.reason || 'Unhandled startup error')));
+    })();
+  </script>
   <script src="app.js"></script>
 </body>
 </html>

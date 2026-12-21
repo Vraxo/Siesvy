@@ -32,6 +32,8 @@ internal static class Program
             .SetTitle("Siesvy · CSV Studio")
             .SetSize(1500, 960)
             .Center()
+            .SetDevToolsEnabled(true)
+            .SetBrowserAcceleratorKeysEnabled(true)
             .Load(Path.Combine(AppContext.BaseDirectory, "wwwroot", "index.html"));
 
         window.RegisterWebMessageReceivedHandler(async (_, eventArgs) =>
