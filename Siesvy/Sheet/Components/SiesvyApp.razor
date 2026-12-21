@@ -3,7 +3,9 @@
 
     <div class="workspace" @onclick="ClosePopover">
         <main class="main-content">
-            <SheetToolbar SearchQuery="@SearchQuery" />
+            <SheetTabs Tabs="@OpenTabs" ActiveTabId="@ActiveTabId" ActiveDocumentName="@DocumentName" ActiveDirty="@Dirty"
+                       Activate="@SwitchTab" Close="@CloseTabAsync" NewTab="@StartNew" />
+            <SheetToolbar IsOpen="@SearchOpen" SearchQuery="@SearchQuery" Close="@CloseSearch" />
             <SheetGrid Table="@Table" Settings="@Settings" VisibleColumnIndices="@VisibleColumnIndices"
                        VisibleRows="@VisibleRows" TableStyle="@TableStyle" EditingColumnIndex="@EditingColumnIndex"
                        EditingColumnName="@EditingColumnName" ColumnStyle="@ColumnStyle" ColumnColor="@ColumnColor"

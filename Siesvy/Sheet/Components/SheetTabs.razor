@@ -1,0 +1,28 @@
+<div class="sheet-tabs" role="tablist" aria-label="Open files">
+    <div class="sheet-tabs-track">
+        @foreach (var tab in Tabs)
+        {
+            var isActive = tab.Id == ActiveTabId;
+            var name = isActive ? ActiveDocumentName : tab.DocumentName;
+            var isDirty = isActive ? ActiveDirty : tab.Dirty;
+            <div class="sheet-tab @(isActive ? "active" : null)" @key="tab.Id">
+                <button class="sheet-tab-label" role="tab" aria-selected="@isActive" title="@name" @onclick="() => Activate.InvokeAsync(tab.Id)">
+                    @if (isDirty) { <span class="sheet-tab-dirty" aria-label="Unsaved changes"></span> }
+                    <span>@name</span>
+                </button>
+                <button class="sheet-tab-close" aria-label="Close @name" title="Close tab" @onclick="() => Close.InvokeAsync(tab.Id)" @onclick:stopPropagation="true">×</button>
+            </div>
+        }
+        <button class="sheet-tab-new" title="New sheet" aria-label="New sheet" @onclick="NewTab">＋</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<OpenSheetTab> Tabs { get; set; } = [];
+    [Parameter] public Guid ActiveTabId { get; set; }
+    [Parameter] public string ActiveDocumentName { get; set; } = string.Empty;
+    [Parameter] public bool ActiveDirty { get; set; }
+    [Parameter] public EventCallback<Guid> Activate { get; set; }
+    [Parameter] public EventCallback<Guid> Close { get; set; }
+    [Parameter] public EventCallback NewTab { get; set; }
+}
