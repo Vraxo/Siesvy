@@ -176,10 +176,10 @@
     const name = state.name || 'Untitled.csv';
     const base = name.toLowerCase().endsWith('.csv') ? name.slice(0, -4) : name;
     $('#document-name').textContent = name;
-    $('#breadcrumb-name').textContent = name;
     $('#heading-title').innerHTML = `${escapeHtml(base)}<span class="heading-extension">.csv</span>`;
     $('#row-count-label').textContent = `${state.rows.length} ${state.rows.length === 1 ? 'row' : 'rows'}`;
     $('#column-count-label').textContent = `${state.columns.length} ${state.columns.length === 1 ? 'column' : 'columns'}`;
+    $('#menu-column-count').textContent = state.columns.length;
     $('#visible-columns').textContent = `${visibleColumns().length} of ${state.columns.length} columns`;
     $('#total-size').textContent = `${new Blob([serializeCsv()]).size.toLocaleString()} B`;
   }
@@ -235,10 +235,6 @@
     $('#table-scroll').classList.toggle('hidden', empty);
     $('#table-head').innerHTML = '';
     $('#table-body').innerHTML = '';
-    $('#column-list').innerHTML = state.columns.map((name, index) => {
-      const hidden = state.settings.hiddenColumns.includes(index);
-      return `<button class="column-item ${hidden ? 'is-hidden' : ''}" data-side-column="${index}" title="Click to ${hidden ? 'show' : 'hide'} ${escapeHtml(name)}"><i class="column-dot" style="background:${columnColor(index)}"></i><span>${escapeHtml(name || `Column ${index + 1}`)}</span><span class="eye-state">${hidden ? '◌' : '◉'}</span></button>`;
-    }).join('');
     const rowNumberHead = state.settings.showRowNumbers ? '<th class="row-number-head">#</th>' : '';
     const widths = indices.map(columnWidth);
     const totalWidth = widths.reduce((sum, value) => sum + value, 45) + 12;
@@ -459,7 +455,6 @@
   $('#add-row-button').addEventListener('click', () => addRow());
   $('#footer-add-row').addEventListener('click', () => addRow());
   $('#add-column-button').addEventListener('click', addColumn);
-  $('#sidebar-add-column').addEventListener('click', addColumn);
   $('#empty-add-column').addEventListener('click', addColumn);
   $('#wrap-button').addEventListener('click', () => setOption('wrapText', !state.settings.wrapText));
   $('#theme-select').addEventListener('change', event => setTheme(event.target.value));
@@ -472,7 +467,6 @@
     popover.innerHTML = `<div class="popover-title">Visible columns</div>${state.columns.map((name, index) => `<button class="popover-option ${state.settings.hiddenColumns.includes(index) ? '' : 'checked'}" data-toggle-column="${index}"><span style="color:${columnColor(index)}">●</span>&nbsp; ${escapeHtml(name || `Column ${index + 1}`)} <span class="check-mark"></span></button>`).join('') || '<div class="popover-title">No columns yet</div>'}`;
     openPopover('columns-popover', button);
   });
-  $('#column-list').addEventListener('click', event => { const item = event.target.closest('[data-side-column]'); if (item) toggleColumn(Number(item.dataset.sideColumn)); });
   $('#columns-popover').addEventListener('click', event => { const item = event.target.closest('[data-toggle-column]'); if (item) { toggleColumn(Number(item.dataset.toggleColumn)); $('#columns-button').click(); } });
   $('#auto-width-toggle').addEventListener('change', event => setOption('autoWidth', event.target.checked));
   $('#auto-height-toggle').addEventListener('change', event => setOption('autoHeight', event.target.checked));

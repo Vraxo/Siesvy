@@ -30,25 +30,21 @@
       </div>
     </header>
 
-    <div class="workspace">
-      <aside class="sidebar">
-        <div class="sidebar-section-label">WORKSPACE</div>
-        <button class="nav-item" id="new-button"><span class="nav-icon plus-icon">＋</span><span>New sheet</span><kbd>⌘ N</kbd></button>
-        <button class="nav-item" id="open-button"><span class="nav-icon folder-icon"><svg viewBox="0 0 20 20"><path d="M2.5 5.5h6l1.7 2h7.3v8.8H2.5zM2.5 7.5V4h5l1.5 1.5"/></svg></span><span>Open CSV</span><kbd>⌘ O</kbd></button>
-        <div class="sidebar-rule"></div>
-        <div class="sidebar-section-label section-spread">THIS SHEET <button id="columns-button" class="tiny-tool" title="Show or hide columns"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14M7 3v14M13 3v14"/></svg></button></div>
-        <div id="column-list" class="column-list"></div>
-        <button class="add-column-link" id="sidebar-add-column"><span>＋</span> Add a column</button>
-        <div class="sidebar-bottom">
-          <button class="nav-item help-link" id="shortcuts-button"><span class="nav-icon">⌘</span><span>Keyboard shortcuts</span></button>
-          <div class="version-label">SIESVY STUDIO <span>·</span> 1.0</div>
-        </div>
-      </aside>
+    <nav class="menu-bar" aria-label="Workspace actions">
+      <div class="menu-bar-left">
+        <button class="menu-button" id="new-button"><span class="menu-plus">＋</span>New sheet<kbd>⌘ N</kbd></button>
+        <button class="menu-button" id="open-button"><svg viewBox="0 0 20 20"><path d="M2.5 5.5h6l1.7 2h7.3v8.8H2.5zM2.5 7.5V4h5l1.5 1.5"/></svg>Open CSV<kbd>⌘ O</kbd></button>
+        <span class="menu-divider"></span>
+        <button class="menu-button" id="columns-button" title="Show or hide columns"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14M7 3v14M13 3v14"/></svg>Columns<span id="menu-column-count" class="menu-count">6</span></button>
+        <button class="menu-button" id="add-column-button"><span class="menu-plus">＋</span>Add column</button>
+      </div>
+      <button class="menu-button menu-help" id="shortcuts-button"><span class="shortcut-glyph">⌘</span>Shortcuts</button>
+    </nav>
 
+    <div class="workspace">
       <main class="main-content">
         <div class="sheet-heading">
           <div>
-            <div class="breadcrumb"><span>Workspace</span><span class="crumb-slash">/</span><strong id="breadcrumb-name">Untitled.csv</strong></div>
             <h1 id="heading-title">Untitled <span class="heading-extension">.csv</span></h1>
             <p class="sheet-subtitle"><span id="row-count-label">8 rows</span><span class="subtitle-dot">·</span><span id="column-count-label">6 columns</span><span class="subtitle-dot">·</span><span class="file-status"><i></i><span id="status-label">All changes saved</span></span></p>
           </div>
@@ -62,8 +58,6 @@
         <div class="toolbar">
           <div class="toolbar-left">
             <button class="tool-button" id="add-row-button"><span class="tool-plus">＋</span>New row</button>
-            <span class="tool-separator"></span>
-            <button class="tool-button" id="add-column-button"><span class="tool-plus">＋</span>Column</button>
             <span class="tool-separator"></span>
             <div class="search-box"><svg viewBox="0 0 20 20"><circle cx="8.8" cy="8.8" r="5.6"/><path d="m13 13 4 4"/></svg><input id="search-input" type="search" placeholder="Find in sheet…" aria-label="Find in sheet"><kbd>⌘ F</kbd></div>
           </div>
