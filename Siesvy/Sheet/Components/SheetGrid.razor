@@ -49,7 +49,7 @@
                             {
                                 var cell = Table.GetCell(visibleRow, column);
                                 <td class="@(IsSelected(visibleRow, column) ? "selected-cell" : null)" style="--column-ink:@ColumnColor(column)">
-                                    <textarea class="cell-input" data-row="@visibleRow" data-column="@column" rows="@(Settings.AutoHeight ? CellRows(cell) : 1)" wrap="@(Settings.WrapText ? "soft" : "off")" aria-label="@Table.Columns[column], row @(visibleRow + 1)" spellcheck="false" @onfocus="() => SelectCell.InvokeAsync((visibleRow, column))" @onchange="args => ChangeCell.InvokeAsync((visibleRow, column, args.Value?.ToString()))">@cell</textarea>
+                                    <textarea class="cell-input" data-row="@visibleRow" data-column="@column" rows="1" wrap="@(Settings.WrapText ? "soft" : "off")" aria-label="@Table.Columns[column], row @(visibleRow + 1)" spellcheck="false" @onfocus="() => SelectCell.InvokeAsync((visibleRow, column))" @onchange="args => ChangeCell.InvokeAsync((visibleRow, column, args.Value?.ToString()))">@cell</textarea>
                                 </td>
                             }
                             <td class="row-end"></td>
@@ -75,7 +75,6 @@
     [Parameter] public Func<int, (string Label, string Name)> GetColumnType { get; set; } = default!;
     [Parameter] public Func<int, (string Label, string Name), string> HeaderTooltip { get; set; } = default!;
     [Parameter] public Func<int, int, bool> IsSelected { get; set; } = default!;
-    [Parameter] public Func<string, int> CellRows { get; set; } = default!;
     [Parameter] public Func<int, int> ColumnWidth { get; set; } = default!;
     [Parameter] public EventCallback AddColumn { get; set; }
     [Parameter] public EventCallback<int> SortColumn { get; set; }
