@@ -61,13 +61,14 @@ The sidecar is JSON and is intentionally separate from the CSV:
 
 ```json
 {
+  "layoutVersion": 2,
   "theme": "monokai-pro",
   "hiddenColumns": [2],
   "wrapText": false,
   "autoWidth": true,
-  "autoHeight": false,
+  "autoHeight": true,
   "showRowNumbers": true,
-  "rowHeight": 36
+  "rowHeight": 24
 }
 ```
 

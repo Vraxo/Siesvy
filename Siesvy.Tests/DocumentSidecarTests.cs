@@ -13,6 +13,7 @@ public sealed class DocumentSidecarTests
         var path = Path.Combine(directory, "records.csv");
         var settings = new DocumentSidecar
         {
+            LayoutVersion = 2,
             Theme = "monokai-pro",
             HiddenColumns = [1, 3],
             WrapText = true,
@@ -58,13 +59,36 @@ public sealed class DocumentSidecarTests
     }
 
     [Fact]
+    public async Task LoadAsync_LegacySidecar_MigratesToCompactAutoFitRows()
+    {
+        var directory = CreateTemporaryDirectory();
+        var path = Path.Combine(directory, "legacy.csv");
+        await File.WriteAllTextAsync(path, "a,b", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(CsvDocumentStore.GetSidecarPath(path),
+            "{\"autoHeight\":false,\"rowHeight\":36}", TestContext.Current.CancellationToken);
+
+        try
+        {
+            var loaded = await CsvDocumentStore.LoadAsync(path, TestContext.Current.CancellationToken);
+
+            loaded.Settings.AutoHeight.Should().BeTrue();
+            loaded.Settings.RowHeight.Should().Be(24);
+            loaded.Settings.LayoutVersion.Should().Be(2);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task LoadAsync_SidecarWithUnsafePresentationValues_SanitizesSettings()
     {
         var directory = CreateTemporaryDirectory();
         var path = Path.Combine(directory, "custom.csv");
         await File.WriteAllTextAsync(path, "a,b", TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(CsvDocumentStore.GetSidecarPath(path),
-            "{\"theme\":\"\",\"hiddenColumns\":[-1,0,0,2],\"rowHeight\":900}",
+            "{\"layoutVersion\":2,\"theme\":\"\",\"hiddenColumns\":[-1,0,0,2],\"rowHeight\":900}",
             TestContext.Current.CancellationToken);
 
         try

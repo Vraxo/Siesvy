@@ -25,7 +25,7 @@
   const clone = value => JSON.parse(JSON.stringify(value));
   const state = {
     columns: [], rows: [], path: null, name: 'Untitled.csv', dirty: false,
-    settings: { theme: 'monokai-pro', hiddenColumns: [], wrapText: false, autoWidth: true, autoHeight: false, showRowNumbers: true, rowHeight: 36 },
+    settings: { theme: 'monokai-pro', hiddenColumns: [], wrapText: false, autoWidth: true, autoHeight: true, showRowNumbers: true, rowHeight: 24, layoutVersion: 2 },
     selected: null, sort: null, query: '', history: [], future: [], sourceBase: '', settingsTimer: null, editBase: null
   };
 
@@ -86,6 +86,7 @@
 
   function settingsForSidecar() {
     return {
+      layoutVersion: 2,
       theme: state.settings.theme,
       hiddenColumns: [...state.settings.hiddenColumns],
       wrapText: state.settings.wrapText,
@@ -99,11 +100,14 @@
   function localSettingsKey(name = state.name) { return `siesvy:settings:${name}`; }
 
   function applySettings(settings = {}) {
+    const legacyLayout = !Number.isInteger(settings.layoutVersion) || settings.layoutVersion < 2;
     state.settings = {
       ...state.settings,
       ...settings,
+      layoutVersion: 2,
+      autoHeight: legacyLayout ? true : settings.autoHeight ?? state.settings.autoHeight,
       hiddenColumns: Array.isArray(settings.hiddenColumns) ? settings.hiddenColumns.filter(index => Number.isInteger(index) && index >= 0) : state.settings.hiddenColumns,
-      rowHeight: Math.min(120, Math.max(28, Number(settings.rowHeight) || 36))
+      rowHeight: Math.min(120, Math.max(24, Number(legacyLayout && Number(settings.rowHeight) === 36 ? 24 : settings.rowHeight) || 24))
     };
     state.settings.hiddenColumns = [...new Set(state.settings.hiddenColumns)].filter(index => index < state.columns.length);
     applyTheme();
@@ -248,7 +252,7 @@
     if (!state.settings.autoHeight) return;
     $$('.cell-input', root).forEach(cell => {
       cell.style.height = 'auto';
-      cell.style.height = `${Math.max(28, cell.scrollHeight)}px`;
+      cell.style.height = `${Math.max(18, state.settings.rowHeight - 6, cell.scrollHeight)}px`;
     });
   }
 
