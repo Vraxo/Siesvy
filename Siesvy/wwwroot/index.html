@@ -1,135 +1,16 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#211f22">
-  <title>Siesvy · CSV Studio</title>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body data-theme="monokai-pro">
-  <div class="app-shell">
-    <nav class="menu-bar" aria-label="Main menu">
-      <div class="menu-bar-left">
-        <button class="menu-action" id="new-button"><span class="menu-action-icon menu-plus">＋</span><span>New</span></button>
-        <button class="menu-action" id="open-button"><svg viewBox="0 0 20 20"><path d="M2.5 5.5h6l1.7 2h7.3v8.8H2.5zM2.5 7.5V4h5l1.5 1.5"/></svg><span>Open</span></button>
-        <button class="menu-action" id="columns-button" title="Show or hide columns"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14M7 3v14M13 3v14"/></svg><span>Columns</span><span id="menu-column-count" class="menu-count">6</span></button>
-        <button class="menu-action" id="add-column-button"><span class="menu-action-icon menu-plus">＋</span><span>Add column</span></button>
-      </div>
-      <span class="menu-divider"></span>
-      <div class="menu-actions">
-        <button class="menu-action" id="undo-button" title="Undo · Ctrl Z"><svg viewBox="0 0 20 20"><path d="M7.5 6 3.7 9.5l3.8 3.5M4 9.5h7a5 5 0 0 1 5 5"/></svg><span>Undo</span></button>
-        <button class="menu-action" id="redo-button" title="Redo · Ctrl Shift Z"><svg viewBox="0 0 20 20"><path d="m12.5 6 3.8 3.5-3.8 3.5M16 9.5H9a5 5 0 0 0-5 5"/></svg><span>Redo</span></button>
-        <button class="menu-action" id="source-button"><svg viewBox="0 0 20 20"><path d="m7.2 5-4 5 4 5M12.8 5l4 5-4 5M11.3 3.5l-2.6 13"/></svg><span>Source</span></button>
-        <button class="menu-action menu-action-primary" id="save-button"><svg viewBox="0 0 20 20"><path d="M4 3.5h10l2 2v11H4zM7 3.5v5h6v-5M7 16.5v-5h6v5"/></svg><span>Save</span></button>
-        <button class="menu-action" id="more-button" title="More actions"><svg viewBox="0 0 20 20"><circle cx="4" cy="10" r="1"/><circle cx="10" cy="10" r="1"/><circle cx="16" cy="10" r="1"/></svg><span>More</span></button>
-        <button class="menu-action" id="settings-button" title="Settings"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3"/><path d="M10 2.5v2m0 11v2m7.5-7.5h-2m-11 0h-2m12.8-5.3-1.4 1.4m-7.8 7.8-1.4 1.4m10.6 0-1.4-1.4m-7.8-7.8L5.7 5.7"/></svg><span>Settings</span></button>
-      </div>
-    </nav>
-
-    <div class="workspace">
-      <main class="main-content">
-        <div class="toolbar">
-          <div class="toolbar-left">
-            <button class="tool-button" id="add-row-button"><span class="tool-plus">＋</span>New row</button>
-            <span class="tool-separator"></span>
-            <div class="search-box"><svg viewBox="0 0 20 20"><circle cx="8.8" cy="8.8" r="5.6"/><path d="m13 13 4 4"/></svg><input id="search-input" type="search" placeholder="Find in sheet…" aria-label="Find in sheet"><kbd>⌘ F</kbd></div>
-          </div>
-          <div class="toolbar-right"><span class="toolbar-summary"><span id="row-count-label">8 rows</span><span class="subtitle-dot">·</span><span id="column-count-label">6 columns</span></span><span class="file-status"><i></i><span id="status-label">All changes saved</span></span><span class="tool-separator"></span><span id="view-count">Showing 8 of 8 rows</span><button class="tool-button view-options" id="view-options-button"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14M7 3v4M12 8v4M9 13v4"/></svg>View options</button></div>
-        </div>
-
-        <section class="grid-card" aria-label="CSV data table">
-          <div class="table-scroll" id="table-scroll"><table id="data-table"><colgroup id="column-widths"></colgroup><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
-          <div id="empty-state" class="empty-state hidden"><div class="empty-mark"><span></span><span></span><span></span></div><h2>Empty sheet</h2><p>Add a column or open a CSV file.</p><button class="button button-primary" id="empty-add-column">＋ Add your first column</button></div>
-        </section>
-      </main>
-    </div>
-
-    <footer class="statusbar" aria-label="Document status">
-      <div class="statusbar-left">
-        <button id="footer-add-row" class="statusbar-add-row"><span>＋</span>Add row</button>
-        <span class="statusbar-divider"></span>
-        <span id="document-name">Untitled.csv</span><span class="dirty-dot" id="dirty-dot" title="Unsaved changes"></span>
-        <span class="status-separator">·</span><span class="status-indicator"></span><span>Ready</span>
-        <span class="status-separator">/</span><span id="selection-status">Select a cell to get started</span>
-      </div>
-      <div class="statusbar-right">
-        <span class="sync-state"><i></i><span id="sync-label">Ready to save</span></span>
-        <span class="statusbar-divider"></span><span>CSV · UTF-8</span>
-        <span id="total-size">0 B</span><span id="visible-columns">6 of 6 columns</span>
-      </div>
-    </footer>
-  </div>
-
-  <input id="file-input" type="file" accept=".csv,text/csv,text/plain" hidden>
-  <div id="toast-region" class="toast-region" aria-live="polite"></div>
-
-  <div class="overlay hidden" id="source-overlay" role="dialog" aria-modal="true" aria-labelledby="source-title">
-    <div class="source-panel"><div class="source-heading"><h2 id="source-title">CSV source</h2><button class="icon-button close-button" data-close="source-overlay" aria-label="Close">×</button></div><div class="source-editor-wrap"><pre id="source-highlight" aria-hidden="true"></pre><textarea id="source-editor" spellcheck="false" aria-label="CSV source text" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div><div id="source-error" class="source-error" role="alert"></div><div class="source-actions"><button class="button button-quiet" data-close="source-overlay">Cancel</button><button class="button button-primary" id="apply-source">Apply changes</button></div></div>
-  </div>
-
-  <div class="overlay hidden" id="settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-    <div class="settings-panel"><div class="panel-top"><div><span class="panel-eyebrow">SETTINGS</span><h2 id="settings-title">Sheet settings</h2></div><button class="icon-button close-button" data-close="settings-overlay" aria-label="Close">×</button></div><p class="panel-description">These preferences travel with this CSV in its <code>.siesvy.json</code> sidecar.</p>
-      <div class="setting-group"><div><strong>Display</strong><p>Fine-tune how the sheet fits your screen.</p></div>
-        <label class="setting-row"><span><b>Auto-fit column width</b><small>Size columns to fit their content</small></span><input type="checkbox" id="auto-width-toggle"><i class="switch"></i></label>
-        <label class="setting-row"><span><b>Auto-fit row height</b><small>Expand rows when content wraps</small></span><input type="checkbox" id="auto-height-toggle"><i class="switch"></i></label>
-        <label class="setting-row"><span><b>Show row numbers</b><small>Keep a quick reference at the left</small></span><input type="checkbox" id="row-numbers-toggle"><i class="switch"></i></label>
-        <label class="range-setting"><span><b>Row height</b><small>Compact to comfortable</small></span><input type="range" id="row-height-range" min="24" max="64" step="2"><output id="row-height-value">24 px</output></label>
-      </div>
-      <div class="setting-group"><div><strong>Theme</strong><p>Column colors also apply to cell values.</p></div><div class="theme-picker" id="theme-picker"></div></div>
-      <div class="panel-actions"><span class="settings-saved" id="settings-saved">Saved with this file</span><button class="button button-primary" data-close="settings-overlay">Done</button></div>
-    </div>
-  </div>
-
-  <div class="overlay hidden" id="shortcuts-overlay" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
-    <div class="settings-panel shortcuts-panel"><div class="panel-top"><div><span class="panel-eyebrow">SHORTCUTS</span><h2 id="shortcuts-title">Keyboard shortcuts</h2></div><button class="icon-button close-button" data-close="shortcuts-overlay" aria-label="Close">×</button></div><div class="shortcut-list"><div><span>Undo</span><kbd>⌘ Z</kbd></div><div><span>Redo</span><kbd>⌘ ⇧ Z</kbd></div><div><span>Save</span><kbd>⌘ S</kbd></div><div><span>Open CSV</span><kbd>⌘ O</kbd></div><div><span>New sheet</span><kbd>⌘ N</kbd></div><div><span>Find in sheet</span><kbd>⌘ F</kbd></div><div><span>Insert row below selection</span><kbd>⌘ ↵</kbd></div><div><span>Paste spreadsheet cells</span><kbd>⌘ V</kbd></div></div><div class="panel-actions"><span class="source-format">⌘ means Ctrl on Windows and Linux</span><button class="button button-primary" data-close="shortcuts-overlay">Got it</button></div></div>
-  </div>
-
-  <div class="context-popover hidden" id="columns-popover"></div>
-  <div class="context-popover hidden" id="row-popover">
-    <button class="popover-option" data-row-action="up">Move row up</button>
-    <button class="popover-option" data-row-action="down">Move row down</button>
-    <button class="popover-option" data-row-action="delete">Delete row</button>
-  </div>
-  <div class="context-popover hidden" id="column-context-popover"></div>
-  <div class="context-popover view-popover hidden" id="view-popover">
-    <div class="popover-title">View options</div>
-    <label class="popover-option view-option"><input type="checkbox" id="wrap-menu"><span>Wrap cell content</span></label>
-    <label class="popover-option view-option"><input type="checkbox" id="auto-width-menu"><span>Auto-fit column widths</span></label>
-    <label class="popover-option view-option"><input type="checkbox" id="auto-height-menu"><span>Auto-fit row heights</span></label>
-    <label class="popover-option view-option"><input type="checkbox" id="row-numbers-menu"><span>Show row numbers</span></label>
-  </div>
-  <div class="context-popover hidden" id="more-popover">
-    <button class="popover-option" id="save-as-option">Save as…</button>
-    <button class="popover-option" id="download-template">Download blank CSV</button>
-    <button class="popover-option" id="association-option">Set as a CSV app…</button>
-    <button class="popover-option" id="shortcuts-button">Keyboard shortcuts…</button>
-    <button class="popover-option" id="about-option">About Siesvy</button>
-  </div>
-
-  <div id="startup-error" role="alert" hidden style="position:fixed;z-index:99999;inset:16px 16px auto;padding:16px 18px;border:1px solid #d16a78;border-radius:8px;background:#fff7f7;color:#271d20;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;box-shadow:0 8px 30px #0005;white-space:pre-wrap;overflow-wrap:anywhere"></div>
-  <script>
-    (() => {
-      const report = message => {
-        const panel = document.getElementById('startup-error');
-        if (!panel) return;
-        panel.hidden = false;
-        panel.textContent = `Siesvy could not finish starting.\n\n${message}\n\nA diagnostic log is being written to your Siesvy app-data folder as app.log. If that file is missing, check the system temp folder under Siesvy/app.log.`;
-        try {
-          if (window.external && typeof window.external.sendMessage === 'function')
-            window.external.sendMessage(JSON.stringify({ action: 'startup-error', message: String(message) }));
-        } catch (_) { /* the visible message remains available if the host bridge is down */ }
-      };
-      window.addEventListener('error', event => {
-        const message = event.target === window
-          ? `${event.message || 'JavaScript error'} (${event.filename || 'app'}, line ${event.lineno || '?'})`
-          : `Could not load ${event.target?.src || event.target?.href || 'a required app resource'}`;
-        report(message);
-      }, true);
-      window.addEventListener('unhandledrejection', event => report(String(event.reason?.stack || event.reason || 'Unhandled startup error')));
-    })();
-  </script>
-  <script src="app.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#211f22" />
+    <base href="/" />
+    <title>Siesvy · CSV Studio</title>
+    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="Siesvy.styles.css" />
+  </head>
+  <body>
+    <app>Starting Siesvy…</app>
+    <script src="_framework/blazor.webview.js"></script>
+  </body>
 </html>

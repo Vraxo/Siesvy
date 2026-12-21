@@ -9,6 +9,7 @@ public sealed record DocumentSidecar
     public int? LayoutVersion { get; init; }
     public string Theme { get; init; } = "monokai-pro";
     public List<int> HiddenColumns { get; init; } = [];
+    public Dictionary<int, int> ColumnWidths { get; init; } = [];
     public bool WrapText { get; init; }
     public bool AutoWidth { get; init; } = true;
     public bool AutoHeight { get; init; } = true;
@@ -78,6 +79,8 @@ public static class CsvDocumentStore
             LayoutVersion = 2,
             Theme = string.IsNullOrWhiteSpace(settings.Theme) ? DocumentSidecar.Default.Theme : settings.Theme,
             HiddenColumns = (settings.HiddenColumns ?? []).Where(index => index >= 0).Distinct().ToList(),
+            ColumnWidths = (settings.ColumnWidths ?? []).Where(pair => pair.Key >= 0)
+                .ToDictionary(pair => pair.Key, pair => Math.Clamp(pair.Value, 90, 1000)),
             AutoHeight = isLegacyLayout || settings.AutoHeight,
             RowHeight = Math.Clamp(isLegacyLayout && settings.RowHeight == 36 ? 24 : settings.RowHeight, 24, 120)
         };

@@ -16,6 +16,7 @@ public sealed class DocumentSidecarTests
             LayoutVersion = 2,
             Theme = "monokai-pro",
             HiddenColumns = [1, 3],
+            ColumnWidths = new() { [1] = 320, [3] = 184 },
             WrapText = true,
             AutoWidth = false,
             AutoHeight = true,
@@ -88,7 +89,7 @@ public sealed class DocumentSidecarTests
         var path = Path.Combine(directory, "custom.csv");
         await File.WriteAllTextAsync(path, "a,b", TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(CsvDocumentStore.GetSidecarPath(path),
-            "{\"layoutVersion\":2,\"theme\":\"\",\"hiddenColumns\":[-1,0,0,2],\"rowHeight\":900}",
+            "{\"layoutVersion\":2,\"theme\":\"\",\"hiddenColumns\":[-1,0,0,2],\"columnWidths\":{\"-1\":55,\"0\":10,\"2\":8000},\"rowHeight\":900}",
             TestContext.Current.CancellationToken);
 
         try
@@ -97,6 +98,7 @@ public sealed class DocumentSidecarTests
 
             loaded.Settings.Theme.Should().Be("monokai-pro");
             loaded.Settings.HiddenColumns.Should().Equal(0, 2);
+            loaded.Settings.ColumnWidths.Should().BeEquivalentTo(new Dictionary<int, int> { [0] = 90, [2] = 1000 });
             loaded.Settings.RowHeight.Should().Be(120);
         }
         finally
