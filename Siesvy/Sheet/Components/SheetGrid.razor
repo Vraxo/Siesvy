@@ -42,7 +42,7 @@
                     </tr>
                 </thead>
                 <tbody id="table-body">
-                    <Virtualize Items="VisibleRows" Context="visibleRow" ItemSize="@((float)Settings.RowHeight)" SpacerElement="tr">
+                    <Virtualize Items="VisibleRows" Context="visibleRow" ItemSize="@((float)Settings.RowHeight)" OverscanCount="12" SpacerElement="tr">
                         <tr @key="visibleRow" class="@(Settings.AutoHeight ? "auto-height" : null)" data-original-row="@visibleRow" @oncontextmenu="args => ShowRowMenu.InvokeAsync((args, visibleRow))" @oncontextmenu:preventDefault="true">
                             @if (Settings.ShowRowNumbers) { <td class="row-number">@(visibleRow + 1)</td> }
                             @foreach (var column in VisibleColumnIndices)
