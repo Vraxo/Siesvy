@@ -2,7 +2,6 @@ using System.Text;
 
 namespace Siesvy;
 
-/// <summary>A rectangular CSV sheet. The first record is the header; rows contain data only.</summary>
 public sealed class CsvTable
 {
     private readonly List<string> _columns;

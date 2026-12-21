@@ -1,6 +1,5 @@
 namespace Siesvy;
 
-/// <summary>Stores the user's last successfully opened CSV outside the document sidecar.</summary>
 public static class LastOpenedDocumentStore
 {
     private const string FileName = "last-opened.txt";
@@ -17,19 +16,7 @@ public static class LastOpenedDocumentStore
                 ? Path.GetFullPath(documentPath)
                 : null;
         }
-        catch (IOException)
-        {
-            return null;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return null;
-        }
-        catch (ArgumentException)
-        {
-            return null;
-        }
-        catch (NotSupportedException)
+        catch (Exception exception) when (IsExpectedPreferenceFailure(exception))
         {
             return null;
         }
@@ -47,30 +34,23 @@ public static class LastOpenedDocumentStore
             File.WriteAllText(temporaryPath, fullPath, new System.Text.UTF8Encoding(false));
             File.Move(temporaryPath, preferencePath, overwrite: true);
         }
-        catch (IOException)
+        catch (Exception exception) when (IsExpectedPreferenceFailure(exception))
         {
-            // Remembering the last file is optional and must not interrupt editing or saving.
-        }
-        catch (UnauthorizedAccessException)
-        {
-            // The app can continue when its per-user preference folder is unavailable.
-        }
-        catch (ArgumentException)
-        {
-            // Ignore invalid paths for this optional preference.
-        }
-        catch (NotSupportedException)
-        {
-            // Ignore unsupported paths for this optional preference.
         }
         finally
         {
-            if (temporaryPath is not null && File.Exists(temporaryPath))
-            {
-                try { File.Delete(temporaryPath); }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
-            }
+            DeleteTemporaryPreferenceIfPresent(temporaryPath);
         }
+    }
+
+    private static bool IsExpectedPreferenceFailure(Exception exception) =>
+        exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException;
+
+    private static void DeleteTemporaryPreferenceIfPresent(string? temporaryPath)
+    {
+        if (temporaryPath is null || !File.Exists(temporaryPath)) return;
+
+        try { File.Delete(temporaryPath); }
+        catch (Exception exception) when (IsExpectedPreferenceFailure(exception)) { }
     }
 }

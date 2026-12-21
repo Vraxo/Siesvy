@@ -1,4 +1,3 @@
-/* Theme tokens live on the isolated component root. */
 .app-shell {
   --canvas: #2d2a2e;
   --surface: #252326;

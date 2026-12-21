@@ -80,13 +80,13 @@
                             </thead>
                             <tbody id="table-body">
                                 <Virtualize Items="VisibleRows" Context="visibleRow" ItemSize="@((float)Settings.RowHeight)" SpacerElement="tr">
-                                    <tr @key="visibleRow.Index" class="@(Settings.AutoHeight ? "auto-height" : null)" data-original-row="@visibleRow.Index" @oncontextmenu="args => ShowRowMenu(args, visibleRow.Index)" @oncontextmenu:preventDefault="true">
-                                        @if (Settings.ShowRowNumbers) { <td class="row-number">@(visibleRow.Index + 1)</td> }
+                                    <tr @key="visibleRow" class="@(Settings.AutoHeight ? "auto-height" : null)" data-original-row="@visibleRow" @oncontextmenu="args => ShowRowMenu(args, visibleRow)" @oncontextmenu:preventDefault="true">
+                                        @if (Settings.ShowRowNumbers) { <td class="row-number">@(visibleRow + 1)</td> }
                                         @foreach (var column in VisibleColumnIndices)
                                         {
-                                            var cell = Table.GetCell(visibleRow.Index, column);
-                                            <td class="@(IsSelected(visibleRow.Index, column) ? "selected-cell" : null)" style="--column-ink:@ColumnColor(column)">
-                                                <textarea class="cell-input" data-row="@visibleRow.Index" data-column="@column" rows="@(Settings.AutoHeight ? CellRows(cell) : 1)" wrap="@(Settings.WrapText ? "soft" : "off")" aria-label="@Table.Columns[column], row @(visibleRow.Index + 1)" spellcheck="false" @onfocus="() => SelectCell(visibleRow.Index, column)" @onchange="args => ChangeCell(visibleRow.Index, column, args.Value?.ToString())">@cell</textarea>
+                                            var cell = Table.GetCell(visibleRow, column);
+                                            <td class="@(IsSelected(visibleRow, column) ? "selected-cell" : null)" style="--column-ink:@ColumnColor(column)">
+                                                <textarea class="cell-input" data-row="@visibleRow" data-column="@column" rows="@(Settings.AutoHeight ? CellRows(cell) : 1)" wrap="@(Settings.WrapText ? "soft" : "off")" aria-label="@Table.Columns[column], row @(visibleRow + 1)" spellcheck="false" @onfocus="() => SelectCell(visibleRow, column)" @onchange="args => ChangeCell(visibleRow, column, args.Value?.ToString())">@cell</textarea>
                                             </td>
                                         }
                                         <td class="row-end"></td>

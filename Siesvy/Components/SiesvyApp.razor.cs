@@ -60,7 +60,7 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     private int _csvByteCount;
     private int _visibleRowCount;
     private List<int> _visibleRowIndices = [];
-    private List<VisibleRow> _visibleRows = [];
+    private List<int> _visibleRows = [];
     private Dictionary<int, int> _columnWidths = [];
     private Dictionary<int, int> _autoFitWidths = [];
     private readonly List<SheetSnapshot> _undoHistory = [];
@@ -73,7 +73,7 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     private IReadOnlyList<int> VisibleColumnIndices =>
         Enumerable.Range(0, Table.ColumnCount).Where(index => !Settings.HiddenColumns.Contains(index)).ToArray();
 
-    private List<VisibleRow> VisibleRows => _visibleRows;
+    private List<int> VisibleRows => _visibleRows;
 
     private int EffectiveRowHeight => Math.Clamp(Settings.RowHeight, 24, 120);
     private string AppStyle => $"--row-height:{EffectiveRowHeight}px;";
@@ -217,7 +217,7 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
                 : indices.OrderByDescending(index => Table.GetCell(index, sortColumn), Comparer<string>.Create(CompareCellValues));
         }
         _visibleRowIndices = indices.ToList();
-        _visibleRows = _visibleRowIndices.Select(index => new VisibleRow(index)).ToList();
+        _visibleRows = _visibleRowIndices;
         _visibleRowCount = _visibleRowIndices.Count;
     }
 
@@ -807,14 +807,4 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         }
         _selfReference?.Dispose();
     }
-
-    private sealed record VisibleRow(int Index);
-    private sealed record SheetSnapshot(
-        CsvTable Table,
-        DocumentSidecar Settings,
-        Dictionary<int, int> ColumnWidths,
-        int? SortColumnIndex,
-        string SortDirection,
-        int? SelectedRow,
-        int? SelectedColumn);
 }

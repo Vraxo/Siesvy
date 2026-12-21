@@ -59,5 +59,3 @@ internal sealed class DesktopHost(string preferencesDirectory, string? initialPa
 
     private PhotinoWindow Window => _window ?? throw new InvalidOperationException("The native window is not attached yet.");
 }
-
-internal sealed record LoadedDocument(string Path, string Name, string Csv, DocumentSidecar Settings);
