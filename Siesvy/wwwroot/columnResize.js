@@ -6,6 +6,7 @@ export function bind(headerId, dotnet) {
 
   let activeResize = null;
   let resizeFrame = 0;
+  const pendingCellHeightFits = new Set();
   let searchTimer = 0;
   const scheduleSearch = (query) => {
     window.clearTimeout(searchTimer);
@@ -15,21 +16,34 @@ export function bind(headerId, dotnet) {
     }, 120);
   };
   const textareaWidths = new WeakMap();
-  const fitCellHeight = (textarea) => {
+  const fitCellHeights = () => {
+    resizeFrame = 0;
+    const textareas = [...pendingCellHeightFits];
+    pendingCellHeightFits.clear();
+    const attachedTextareas = textareas.filter((textarea) => root.contains(textarea));
+
     if (!root.classList.contains("auto-height-enabled")) {
-      textarea.style.removeProperty("height");
+      attachedTextareas.forEach((textarea) => textarea.style.removeProperty("height"));
       return;
     }
 
-    textarea.style.height = "0px";
-    const minimumHeight = Number.parseFloat(getComputedStyle(textarea).minHeight) || 0;
-    textarea.style.height = `${Math.max(minimumHeight, textarea.scrollHeight)}px`;
+    attachedTextareas.forEach((textarea) => {
+      textarea.style.height = "0px";
+    });
+    const heights = attachedTextareas.map((textarea) => {
+      const minimumHeight = Number.parseFloat(getComputedStyle(textarea).minHeight) || 0;
+      return Math.max(minimumHeight, textarea.scrollHeight);
+    });
+    attachedTextareas.forEach((textarea, index) => {
+      textarea.style.height = `${heights[index]}px`;
+    });
   };
-  const fitCellHeights = () => {
-    resizeFrame = 0;
-    root.querySelectorAll(".cell-input").forEach(fitCellHeight);
-  };
-  const scheduleCellHeightFit = () => {
+  const scheduleCellHeightFit = (textarea) => {
+    if (textarea instanceof HTMLTextAreaElement) {
+      pendingCellHeightFits.add(textarea);
+    } else {
+      root.querySelectorAll(".cell-input").forEach((cell) => pendingCellHeightFits.add(cell));
+    }
     if (!resizeFrame) resizeFrame = requestAnimationFrame(fitCellHeights);
   };
   const input = (event) => {
@@ -39,7 +53,7 @@ export function bind(headerId, dotnet) {
       return;
     }
     const textarea = event.target.closest(".cell-input");
-    if (textarea) fitCellHeight(textarea);
+    if (textarea) scheduleCellHeightFit(textarea);
   };
   const setVisualWidth = (index, width) => {
     const next = Math.max(90, Math.min(1000, Math.round(width)));
@@ -116,14 +130,14 @@ export function bind(headerId, dotnet) {
       const width = entry.contentRect.width;
       if (textareaWidths.get(textarea) === width) continue;
       textareaWidths.set(textarea, width);
-      fitCellHeight(textarea);
+      scheduleCellHeightFit(textarea);
     }
   });
   const observeCellTextarea = (textarea) => {
     if (observedTextareas.has(textarea)) return;
     observedTextareas.add(textarea);
     cellResizeObserver.observe(textarea);
-    fitCellHeight(textarea);
+    scheduleCellHeightFit(textarea);
   };
   const observeCellTextareas = (node) => {
     if (!(node instanceof Element)) return;
@@ -134,14 +148,14 @@ export function bind(headerId, dotnet) {
     for (const record of records) {
       if (record.type === "characterData") {
         const textarea = record.target.parentElement?.closest(".cell-input");
-        if (textarea) fitCellHeight(textarea);
+        if (textarea) scheduleCellHeightFit(textarea);
         continue;
       }
       record.addedNodes.forEach((node) => {
         observeCellTextareas(node);
         if (node.nodeType === Node.TEXT_NODE) {
           const textarea = node.parentElement?.closest(".cell-input");
-          if (textarea) fitCellHeight(textarea);
+          if (textarea) scheduleCellHeightFit(textarea);
         }
       });
     }
@@ -214,7 +228,6 @@ export function bind(headerId, dotnet) {
   root.addEventListener("keydown", keyDown);
   root.addEventListener("input", input);
   root.querySelectorAll(".cell-input").forEach(observeCellTextarea);
-  fitCellHeights();
   document.addEventListener("keydown", keyDown);
   document.addEventListener("paste", paste);
   bindings.set(dotnet, () => {
