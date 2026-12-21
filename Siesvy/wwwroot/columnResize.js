@@ -148,14 +148,14 @@ export function bind(headerId, dotnet) {
     for (const record of records) {
       if (record.type === "characterData") {
         const textarea = record.target.parentElement?.closest(".cell-input");
-        if (textarea) fitCellHeight(textarea);
+        if (textarea) scheduleCellHeightFit(textarea);
         continue;
       }
       record.addedNodes.forEach((node) => {
         observeCellTextareas(node);
         if (node.nodeType === Node.TEXT_NODE) {
           const textarea = node.parentElement?.closest(".cell-input");
-          if (textarea) fitCellHeight(textarea);
+          if (textarea) scheduleCellHeightFit(textarea);
         }
       });
     }
@@ -228,7 +228,6 @@ export function bind(headerId, dotnet) {
   root.addEventListener("keydown", keyDown);
   root.addEventListener("input", input);
   root.querySelectorAll(".cell-input").forEach(observeCellTextarea);
-  fitCellHeights();
   document.addEventListener("keydown", keyDown);
   document.addEventListener("paste", paste);
   bindings.set(dotnet, () => {
