@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.Win32;
 using Photino.NET;
@@ -39,7 +40,8 @@ internal static class Program
             initialPath = LastOpenedDocumentStore.Load(preferencesDirectory);
 
         var indexPath = Path.Combine(AppContext.BaseDirectory, "wwwroot", "index.html");
-        AppDiagnostics.Write($"Initializing desktop window; UI file exists: {File.Exists(indexPath)}.");
+        var wwwroot = Path.GetDirectoryName(indexPath)!;
+        AppDiagnostics.Write($"Initializing desktop window; UI file exists: {File.Exists(indexPath)}; app.js exists: {File.Exists(Path.Combine(wwwroot, "app.js"))}; styles.css exists: {File.Exists(Path.Combine(wwwroot, "styles.css"))}.");
         var application = new PhotinoApplication { ShutdownMode = PhotinoShutdownMode.OnMainWindowClose };
         var window = new PhotinoWindow()
             .SetTitle("Siesvy · CSV Studio")
@@ -49,6 +51,14 @@ internal static class Program
             .SetBrowserAcceleratorKeysEnabled(true)
             .Load(indexPath);
         AppDiagnostics.Write("Desktop window created and UI load requested.");
+        window.RegisterNavigationStartingHandler((_, eventArgs) =>
+            AppDiagnostics.Write($"WebView navigation starting: {eventArgs.Uri}"));
+        window.RegisterContentLoadingHandler((_, eventArgs) =>
+            AppDiagnostics.Write($"WebView content loading: {eventArgs.Uri}"));
+        window.RegisterInitialContentLoadedHandler((_, eventArgs) =>
+            AppDiagnostics.Write($"WebView initial content loaded: {eventArgs.Uri}"));
+        window.RegisterWebViewAttachFailedHandler((_, eventArgs) =>
+            AppDiagnostics.Write($"WebView attach failed: HRESULT 0x{eventArgs.ErrorCode:X8} ({Marshal.GetExceptionForHR(eventArgs.ErrorCode)?.Message ?? "unknown error"})."));
 
         window.RegisterWebMessageReceivedHandler(async (_, eventArgs) =>
         {
