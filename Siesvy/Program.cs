@@ -16,6 +16,17 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        try { return Run(args); }
+        catch (Exception exception)
+        {
+            AppDiagnostics.Write("Fatal application startup error.", exception);
+            return 1;
+        }
+    }
+
+    private static int Run(string[] args)
+    {
+        AppDiagnostics.Write("Starting Siesvy.");
         if (args.Contains("--register-csv", StringComparer.OrdinalIgnoreCase))
             return CsvAssociation.Register();
         if (args.Contains("--unregister-csv", StringComparer.OrdinalIgnoreCase))
@@ -27,6 +38,8 @@ internal static class Program
         if (string.IsNullOrWhiteSpace(initialPath))
             initialPath = LastOpenedDocumentStore.Load(preferencesDirectory);
 
+        var indexPath = Path.Combine(AppContext.BaseDirectory, "wwwroot", "index.html");
+        AppDiagnostics.Write($"Initializing desktop window; UI file exists: {File.Exists(indexPath)}.");
         var application = new PhotinoApplication { ShutdownMode = PhotinoShutdownMode.OnMainWindowClose };
         var window = new PhotinoWindow()
             .SetTitle("Siesvy · CSV Studio")
@@ -34,7 +47,8 @@ internal static class Program
             .Center()
             .SetDevToolsEnabled(true)
             .SetBrowserAcceleratorKeysEnabled(true)
-            .Load(Path.Combine(AppContext.BaseDirectory, "wwwroot", "index.html"));
+            .Load(indexPath);
+        AppDiagnostics.Write("Desktop window created and UI load requested.");
 
         window.RegisterWebMessageReceivedHandler(async (_, eventArgs) =>
         {
@@ -46,7 +60,11 @@ internal static class Program
                 switch (action)
                 {
                     case "ready":
+                        AppDiagnostics.Write("Web UI sent its ready signal.");
                         Send(new { type = "host-ready", path = initialPath });
+                        break;
+                    case "startup-error":
+                        AppDiagnostics.Write($"Web UI startup error: {root.GetProperty("message").GetString()}");
                         break;
                     case "open":
                     {
@@ -97,6 +115,7 @@ internal static class Program
             }
             catch (Exception exception)
             {
+                AppDiagnostics.Write("Desktop host message failed.", exception);
                 Send(new { type = "host-error", message = exception.Message });
             }
         });
@@ -113,6 +132,39 @@ internal static class Program
         }
 
         return application.Run(window);
+    }
+}
+
+internal static class AppDiagnostics
+{
+    private static readonly object Gate = new();
+
+    public static string LogPath
+    {
+        get
+        {
+            var localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var directory = string.IsNullOrWhiteSpace(localData)
+                ? AppContext.BaseDirectory
+                : Path.Combine(localData, "Siesvy");
+            return Path.Combine(directory, "app.log");
+        }
+    }
+
+    public static void Write(string message, Exception? exception = null)
+    {
+        try
+        {
+            var path = LogPath;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var detail = exception is null ? string.Empty : Environment.NewLine + exception;
+            lock (Gate)
+                File.AppendAllText(path, $"[{DateTimeOffset.UtcNow:O}] {message}{detail}{Environment.NewLine}");
+        }
+        catch
+        {
+            // Diagnostics must never prevent the application from starting.
+        }
     }
 }
 
