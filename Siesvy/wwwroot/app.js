@@ -193,7 +193,6 @@
     state.settings.theme = theme;
     document.body.dataset.theme = theme;
     document.documentElement.style.setProperty('--row-height', `${state.settings.rowHeight}px`);
-    $('#theme-select').value = theme;
     $('#theme-picker').innerHTML = Object.entries(themeNames).map(([key, name]) => `<button class="theme-choice theme-${key} ${theme === key ? 'active' : ''}" data-theme-choice="${key}"><i></i>${name}</button>`).join('');
   }
 
@@ -437,8 +436,10 @@
   function openPopover(id, button) {
     const popover = $(`#${id}`); const wasOpen = !popover.classList.contains('hidden');
     $$('.context-popover').forEach(item => item.classList.add('hidden'));
+    $('#theme-button').setAttribute('aria-expanded', 'false');
     if (wasOpen) return;
     popover.classList.remove('hidden');
+    if (button.id === 'theme-button') button.setAttribute('aria-expanded', 'true');
     const rect = button.getBoundingClientRect();
     const left = Math.min(window.innerWidth - popover.offsetWidth - 12, Math.max(12, rect.right - popover.offsetWidth));
     const top = Math.min(window.innerHeight - popover.offsetHeight - 12, rect.bottom + 7);
@@ -455,7 +456,18 @@
   $('#add-column-button').addEventListener('click', addColumn);
   $('#empty-add-column').addEventListener('click', addColumn);
   $('#wrap-button').addEventListener('click', () => setOption('wrapText', !state.settings.wrapText));
-  $('#theme-select').addEventListener('change', event => setTheme(event.target.value));
+  $('#theme-button').addEventListener('click', event => {
+    const popover = $('#theme-popover');
+    popover.innerHTML = `<div class="popover-title">Theme</div>${Object.entries(themeNames).map(([key, name]) => `<button class="popover-option theme-menu-option ${state.settings.theme === key ? 'checked' : ''}" data-theme-choice="${key}"><i class="theme-menu-swatch theme-${key}"></i><span>${name}</span><span class="check-mark"></span></button>`).join('')}`;
+    openPopover('theme-popover', event.currentTarget);
+  });
+  $('#theme-popover').addEventListener('click', event => {
+    const choice = event.target.closest('[data-theme-choice]');
+    if (!choice) return;
+    setTheme(choice.dataset.themeChoice);
+    $('#theme-popover').classList.add('hidden');
+    $('#theme-button').setAttribute('aria-expanded', 'false');
+  });
   $('#theme-picker').addEventListener('click', event => { const choice = event.target.closest('[data-theme-choice]'); if (choice) setTheme(choice.dataset.themeChoice); });
   $('#settings-button').addEventListener('click', () => $('#settings-overlay').classList.remove('hidden'));
   $('#more-button').addEventListener('click', event => openPopover('more-popover', event.currentTarget));
@@ -494,7 +506,10 @@
     const close = event.target.closest('[data-close]');
     if (close) $(`#${close.dataset.close}`).classList.add('hidden');
     if (event.target.classList.contains('overlay')) event.target.classList.add('hidden');
-    if (!event.target.closest('.context-popover') && !event.target.closest('#more-button') && !event.target.closest('#view-options-button') && !event.target.closest('#columns-button')) $$('.context-popover').forEach(item => item.classList.add('hidden'));
+    if (!event.target.closest('.context-popover') && !event.target.closest('#more-button') && !event.target.closest('#view-options-button') && !event.target.closest('#columns-button') && !event.target.closest('#theme-button')) {
+      $$('.context-popover').forEach(item => item.classList.add('hidden'));
+      $('#theme-button').setAttribute('aria-expanded', 'false');
+    }
   });
 
   $('#table-head').addEventListener('click', event => {
@@ -592,7 +607,7 @@
 
   document.addEventListener('keydown', event => {
     const command = event.metaKey || event.ctrlKey;
-    if (event.key === 'Escape') { $$('.overlay').forEach(overlay => overlay.classList.add('hidden')); $$('.context-popover').forEach(popover => popover.classList.add('hidden')); }
+    if (event.key === 'Escape') { $$('.overlay').forEach(overlay => overlay.classList.add('hidden')); $$('.context-popover').forEach(popover => popover.classList.add('hidden')); $('#theme-button').setAttribute('aria-expanded', 'false'); }
     if (!command || document.activeElement === $('#source-editor')) return;
     const key = event.key.toLowerCase();
     if (key === 'z' && !event.shiftKey) { event.preventDefault(); undo(); }

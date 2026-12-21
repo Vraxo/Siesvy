@@ -12,26 +12,22 @@
   <div class="app-shell">
     <nav class="menu-bar" aria-label="Main menu">
       <div class="menu-bar-left">
-        <a class="brand" href="#" aria-label="Siesvy home"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span class="brand-name">siesvy</span></a>
-        <span class="menu-divider"></span>
-        <div class="document-title"><span class="file-glyph">▤</span><span id="document-name">Untitled.csv</span><span class="dirty-dot" id="dirty-dot" title="Unsaved changes"></span></div>
-        <span class="menu-divider"></span>
-        <button class="menu-button" id="new-button"><span class="menu-plus">＋</span>New<kbd>⌘ N</kbd></button>
-        <button class="menu-button" id="open-button"><svg viewBox="0 0 20 20"><path d="M2.5 5.5h6l1.7 2h7.3v8.8H2.5zM2.5 7.5V4h5l1.5 1.5"/></svg>Open<kbd>⌘ O</kbd></button>
-        <button class="menu-button" id="columns-button" title="Show or hide columns"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14M7 3v14M13 3v14"/></svg>Columns<span id="menu-column-count" class="menu-count">6</span></button>
-        <button class="menu-button" id="add-column-button"><span class="menu-plus">＋</span>Column</button>
+        <button class="menu-action" id="new-button"><span class="menu-action-icon menu-plus">＋</span><span>New</span></button>
+        <button class="menu-action" id="open-button"><svg viewBox="0 0 20 20"><path d="M2.5 5.5h6l1.7 2h7.3v8.8H2.5zM2.5 7.5V4h5l1.5 1.5"/></svg><span>Open</span></button>
+        <button class="menu-action" id="columns-button" title="Show or hide columns"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14M7 3v14M13 3v14"/></svg><span>Columns</span><span id="menu-column-count" class="menu-count">6</span></button>
+        <button class="menu-action" id="add-column-button"><span class="menu-action-icon menu-plus">＋</span><span>Add column</span></button>
       </div>
+      <span class="menu-divider"></span>
       <div class="menu-actions">
-        <button class="icon-button" id="undo-button" title="Undo · Ctrl Z" aria-label="Undo"><svg viewBox="0 0 20 20"><path d="M7.5 6 3.7 9.5l3.8 3.5M4 9.5h7a5 5 0 0 1 5 5"/></svg></button>
-        <button class="icon-button" id="redo-button" title="Redo · Ctrl Shift Z" aria-label="Redo"><svg viewBox="0 0 20 20"><path d="m12.5 6 3.8 3.5-3.8 3.5M16 9.5H9a5 5 0 0 0-5 5"/></svg></button>
-        <span class="menu-divider"></span>
-        <button class="button button-outline" id="wrap-button" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 9h8a3 3 0 0 1 0 6H9m0 0 2.5-2.5M9 15l2.5 2.5M3 13h3"/></svg>Wrap</button>
-        <div class="theme-control"><span class="theme-swatch"></span><select id="theme-select" aria-label="Choose theme"><option value="monokai-pro">Monokai Pro</option><option value="monokai-spectrum">Spectrum</option><option value="twilight">Twilight</option><option value="paper">Paper</option></select><svg viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></div>
-        <button class="button button-quiet" id="source-button"><svg viewBox="0 0 20 20"><path d="m7.2 5-4 5 4 5M12.8 5l4 5-4 5M11.3 3.5l-2.6 13"/></svg><span>Source</span></button>
-        <button class="button button-primary" id="save-button"><svg viewBox="0 0 20 20"><path d="M4 3.5h10l2 2v11H4zM7 3.5v5h6v-5M7 16.5v-5h6v5"/></svg><span>Save</span><kbd>⌘ S</kbd></button>
-        <button class="icon-button more-button" id="more-button" title="More actions"><svg viewBox="0 0 20 20"><circle cx="4" cy="10" r="1"/><circle cx="10" cy="10" r="1"/><circle cx="16" cy="10" r="1"/></svg></button>
-        <button class="icon-button" id="settings-button" title="Settings" aria-label="Settings"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3"/><path d="M10 2.5v2m0 11v2m7.5-7.5h-2m-11 0h-2m12.8-5.3-1.4 1.4m-7.8 7.8-1.4 1.4m10.6 0-1.4-1.4m-7.8-7.8L5.7 5.7"/></svg></button>
-        <button class="menu-button menu-help" id="shortcuts-button"><span class="shortcut-glyph">⌘</span>Keys</button>
+        <button class="menu-action" id="undo-button" title="Undo · Ctrl Z"><svg viewBox="0 0 20 20"><path d="M7.5 6 3.7 9.5l3.8 3.5M4 9.5h7a5 5 0 0 1 5 5"/></svg><span>Undo</span></button>
+        <button class="menu-action" id="redo-button" title="Redo · Ctrl Shift Z"><svg viewBox="0 0 20 20"><path d="m12.5 6 3.8 3.5-3.8 3.5M16 9.5H9a5 5 0 0 0-5 5"/></svg><span>Redo</span></button>
+        <button class="menu-action" id="wrap-button" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 9h8a3 3 0 0 1 0 6H9m0 0 2.5-2.5M9 15l2.5 2.5M3 13h3"/></svg><span>Wrap</span></button>
+        <button class="menu-action" id="theme-button" aria-haspopup="true" aria-expanded="false"><span class="theme-swatch"></span><span>Theme</span><svg class="menu-chevron" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></button>
+        <button class="menu-action" id="source-button"><svg viewBox="0 0 20 20"><path d="m7.2 5-4 5 4 5M12.8 5l4 5-4 5M11.3 3.5l-2.6 13"/></svg><span>Source</span></button>
+        <button class="menu-action menu-action-primary" id="save-button"><svg viewBox="0 0 20 20"><path d="M4 3.5h10l2 2v11H4zM7 3.5v5h6v-5M7 16.5v-5h6v5"/></svg><span>Save</span></button>
+        <button class="menu-action" id="more-button" title="More actions"><svg viewBox="0 0 20 20"><circle cx="4" cy="10" r="1"/><circle cx="10" cy="10" r="1"/><circle cx="16" cy="10" r="1"/></svg><span>More</span></button>
+        <button class="menu-action" id="settings-button" title="Settings"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3"/><path d="M10 2.5v2m0 11v2m7.5-7.5h-2m-11 0h-2m12.8-5.3-1.4 1.4m-7.8 7.8-1.4 1.4m10.6 0-1.4-1.4m-7.8-7.8L5.7 5.7"/></svg><span>Settings</span></button>
+        <button class="menu-action" id="shortcuts-button"><span class="menu-action-icon shortcut-glyph">⌘</span><span>Shortcuts</span></button>
       </div>
     </nav>
 
@@ -54,7 +50,7 @@
       </main>
     </div>
 
-    <footer class="statusbar"><div><span class="status-indicator"></span><span>Ready</span><span class="status-separator">/</span><span id="selection-status">Select a cell to get started</span></div><div class="statusbar-right"><span id="total-size">UTF-8</span><span class="status-separator">/</span><span id="visible-columns">6 of 6 columns</span></div></footer>
+    <footer class="statusbar"><div><span id="document-name">Untitled.csv</span><span class="dirty-dot" id="dirty-dot" title="Unsaved changes"></span><span class="status-separator">·</span><span class="status-indicator"></span><span>Ready</span><span class="status-separator">/</span><span id="selection-status">Select a cell to get started</span></div><div class="statusbar-right"><span id="total-size">UTF-8</span><span class="status-separator">/</span><span id="visible-columns">6 of 6 columns</span></div></footer>
   </div>
 
   <input id="file-input" type="file" accept=".csv,text/csv,text/plain" hidden>
@@ -83,6 +79,7 @@
   </div>
 
   <div class="context-popover hidden" id="columns-popover"></div>
+  <div class="context-popover hidden" id="theme-popover"></div>
   <div class="context-popover hidden" id="row-popover">
     <div class="popover-title">Row actions</div>
     <button class="popover-option" data-row-action="up">Move row up</button>
