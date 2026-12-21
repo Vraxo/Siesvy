@@ -48,8 +48,15 @@ internal static class Program
             .SetSize(1500, 960)
             .Center()
             .SetDevToolsEnabled(true)
-            .SetBrowserAcceleratorKeysEnabled(true)
-            .Load(indexPath);
+            .SetBrowserAcceleratorKeysEnabled(true);
+        if (OperatingSystem.IsWindows())
+        {
+            var webViewDataPath = Path.Combine(preferencesDirectory, "WebView2");
+            Directory.CreateDirectory(webViewDataPath);
+            AppDiagnostics.Write($"WebView2 runtime available: {PhotinoApplication.IsWebView2RuntimeAvailable()}; using app-specific profile at {webViewDataPath}.");
+            window.SetUserDataFolder(webViewDataPath);
+        }
+        window.Load(indexPath);
         AppDiagnostics.Write("Desktop window created and UI load requested.");
         window.RegisterNavigationStartingHandler((_, eventArgs) =>
             AppDiagnostics.Write($"WebView navigation starting: {eventArgs.Uri}"));
