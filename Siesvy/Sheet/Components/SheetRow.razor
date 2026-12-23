@@ -1,0 +1,38 @@
+@* Rows are rendered while the user scrolls, so the cells go to the browser as one HTML fragment rather than as
+   individually diffed elements, and hold plain text: cellEditor.js adds the <textarea> when a cell needs one. *@
+<tr class="@(AutoHeight ? "auto-height" : null)" data-original-row="@RowIndex" @oncontextmenu="args => ShowRowMenu.InvokeAsync((args, RowIndex))" @oncontextmenu:preventDefault="true">@((MarkupString)_cellsHtml)</tr>
+
+@code {
+    private string _cellsHtml = string.Empty;
+    private (int RowIndex, bool AutoHeight)? _rendered;
+    private bool _changed;
+
+    [Parameter, EditorRequired] public int RowIndex { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<string> Cells { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<int> Columns { get; set; } = [];
+    [Parameter, EditorRequired] public Func<int, string> ColumnInkClass { get; set; } = default!;
+    [Parameter] public bool ShowRowNumbers { get; set; }
+    [Parameter] public bool AutoHeight { get; set; }
+    [Parameter] public EventCallback<(MouseEventArgs Args, int Index)> ShowRowMenu { get; set; }
+
+    // CsvTable changes cells in place, so what was last rendered is the only reliable thing to compare against.
+    protected override void OnParametersSet()
+    {
+        var cellsHtml = BuildCells();
+        _changed = _rendered != (RowIndex, AutoHeight) || cellsHtml != _cellsHtml;
+        _rendered = (RowIndex, AutoHeight);
+        _cellsHtml = cellsHtml;
+    }
+
+    protected override bool ShouldRender() => _changed;
+
+    private string BuildCells()
+    {
+        var html = new StringBuilder();
+        if (ShowRowNumbers) html.Append("<td class=\"row-number\">").Append(RowIndex + 1).Append("</td>");
+        foreach (var column in Columns)
+            html.Append("<td class=\"").Append(ColumnInkClass(column)).Append("\"><div class=\"cell-input\" tabindex=\"0\">")
+                .Append(WebUtility.HtmlEncode(Cells[column])).Append("</div></td>");
+        return html.Append("<td class=\"row-end\"></td>").ToString();
+    }
+}
