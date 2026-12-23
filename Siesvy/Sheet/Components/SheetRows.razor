@@ -1,0 +1,81 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JavaScript
+@* Renders the rows around the viewport. Used instead of <Virtualize>, which only asks for more rows once its edge is
+   within 50px of the viewport and queues a render per scroll event; rowWindow.js asks a screenful ahead, one at a time. *@
+<tr @ref="_spacerBefore" class="row-spacer" aria-hidden="true" data-rows="@_start" style="@SpacerStyle(_start)"></tr>
+@for (var index = _start; index < End; index++)
+{
+    var row = Rows[index];
+    <SheetRow @key="row" RowIndex="row" Cells="Table.Rows[row]" Columns="Columns" ColumnInkClass="ColumnInkClass"
+              ShowRowNumbers="Settings.ShowRowNumbers" AutoHeight="Settings.AutoHeight" ShowRowMenu="ShowRowMenu" />
+}
+<tr class="row-spacer" aria-hidden="true" data-rows="@(Rows.Count - End)" style="@SpacerStyle(Rows.Count - End)"></tr>
+
+@code {
+    private ElementReference _spacerBefore;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _binding;
+    private DotNetObjectReference<SheetRows>? _selfReference;
+    private int _start;
+    private int _count = 40;
+    private double? _measuredRowHeight;
+
+    [Parameter, EditorRequired] public CsvTable Table { get; set; } = default!;
+    [Parameter, EditorRequired] public DocumentSidecar Settings { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<int> Rows { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<int> Columns { get; set; } = [];
+    [Parameter, EditorRequired] public Func<int, string> ColumnInkClass { get; set; } = default!;
+    [Parameter] public EventCallback<(MouseEventArgs Args, int Index)> ShowRowMenu { get; set; }
+
+    private int End => Math.Min(_start + _count, Rows.Count);
+
+    // Rows can disappear between renders (search, delete, undo), so keep the window inside them.
+    protected override void OnParametersSet() => MoveWindow(_start, _count);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _module = await JavaScript.InvokeAsync<IJSObjectReference>("import", "./rowWindow.js");
+            _selfReference = DotNetObjectReference.Create(this);
+            _binding = await _module.InvokeAsync<IJSObjectReference>("bindRowWindow", _spacerBefore, _selfReference);
+        }
+        catch (JSException exception)
+        {
+            AppDiagnostics.Write("Could not initialize row scrolling.", exception);
+        }
+    }
+
+    [JSInvokable]
+    public Task ShowRows(int start, int count, double rowHeight) => InvokeAsync(() =>
+    {
+        MoveWindow(start, count);
+        _measuredRowHeight = rowHeight;
+        StateHasChanged();
+    });
+
+    private void MoveWindow(int start, int count)
+    {
+        _count = Math.Max(1, count);
+        _start = Math.Clamp(start, 0, Math.Max(0, Rows.Count - _count));
+    }
+
+    private string SpacerStyle(int rows) =>
+        string.Create(CultureInfo.InvariantCulture, $"height:{rows * (_measuredRowHeight ?? Settings.RowHeight):0.##}px");
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_binding is not null)
+            {
+                await _binding.InvokeVoidAsync("dispose");
+                await _binding.DisposeAsync();
+            }
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+        _selfReference?.Dispose();
+    }
+}

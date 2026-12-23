@@ -5,7 +5,8 @@
     }
     else
     {
-        <div class="table-scroll" id="table-scroll">
+        <style>@CellStyles</style>
+        <div class="table-scroll" id="table-scroll" tabindex="-1">
             <table id="data-table" style="@TableStyle">
                 <colgroup id="column-widths">
                     @if (Settings.ShowRowNumbers) { <col style="width:45px" /> }
@@ -42,19 +43,8 @@
                     </tr>
                 </thead>
                 <tbody id="table-body">
-                    <Virtualize Items="VisibleRows" Context="visibleRow" ItemSize="@((float)Settings.RowHeight)" SpacerElement="tr">
-                        <tr @key="visibleRow" class="@(Settings.AutoHeight ? "auto-height" : null)" data-original-row="@visibleRow" @oncontextmenu="args => ShowRowMenu.InvokeAsync((args, visibleRow))" @oncontextmenu:preventDefault="true">
-                            @if (Settings.ShowRowNumbers) { <td class="row-number">@(visibleRow + 1)</td> }
-                            @foreach (var column in VisibleColumnIndices)
-                            {
-                                var cell = Table.GetCell(visibleRow, column);
-                                <td class="@(IsSelected(visibleRow, column) ? "selected-cell" : null)" style="--column-ink:@ColumnColor(column)">
-                                    <textarea class="cell-input" data-row="@visibleRow" data-column="@column" rows="1" wrap="@(Settings.WrapText ? "soft" : "off")" aria-label="@Table.Columns[column], row @(visibleRow + 1)" spellcheck="false" @onfocus="() => SelectCell.InvokeAsync((visibleRow, column))" @onchange="args => ChangeCell.InvokeAsync((visibleRow, column, args.Value?.ToString()))">@cell</textarea>
-                                </td>
-                            }
-                            <td class="row-end"></td>
-                        </tr>
-                    </Virtualize>
+                    <SheetRows Table="Table" Settings="Settings" Rows="VisibleRows" Columns="VisibleColumnIndices"
+                               ColumnInkClass="ColumnInkClass" ShowRowMenu="ShowRowMenu" />
                 </tbody>
             </table>
         </div>
@@ -74,7 +64,8 @@
     [Parameter] public Func<int, string> SortGlyph { get; set; } = default!;
     [Parameter] public Func<int, (string Label, string Name)> GetColumnType { get; set; } = default!;
     [Parameter] public Func<int, (string Label, string Name), string> HeaderTooltip { get; set; } = default!;
-    [Parameter] public Func<int, int, bool> IsSelected { get; set; } = default!;
+    [Parameter] public int? SelectedRow { get; set; }
+    [Parameter] public int? SelectedColumn { get; set; }
     [Parameter] public Func<int, int> ColumnWidth { get; set; } = default!;
     [Parameter] public EventCallback AddColumn { get; set; }
     [Parameter] public EventCallback<int> SortColumn { get; set; }
@@ -82,8 +73,26 @@
     [Parameter] public EventCallback CommitColumnRename { get; set; }
     [Parameter] public EventCallback<KeyboardEventArgs> HandleRenameKey { get; set; }
     [Parameter] public EventCallback<(MouseEventArgs Args, int Index)> ShowColumnMenu { get; set; }
-    [Parameter] public EventCallback<(int Row, int Column)> SelectCell { get; set; }
-    [Parameter] public EventCallback<(int Row, int Column, string? Value)> ChangeCell { get; set; }
     [Parameter] public EventCallback<(MouseEventArgs Args, int Index)> ShowRowMenu { get; set; }
     [Parameter] public EventCallback<string> EditingColumnNameChanged { get; set; }
+
+    // Column colours and the selected cell are styled from here so that changing them never re-renders a row.
+    private string CellStyles
+    {
+        get
+        {
+            var styles = new StringBuilder();
+            foreach (var color in VisibleColumnIndices.Select(ColumnColor).Distinct())
+                styles.Append($".{InkClass(color)}{{--column-ink:{color}}}");
+            var selected = SelectedColumn is int column ? VisibleColumnIndices.ToList().IndexOf(column) : -1;
+            if (SelectedRow is int row && selected >= 0)
+                styles.Append($"#table-body tr[data-original-row=\"{row}\"]>td:nth-child({selected + (Settings.ShowRowNumbers ? 2 : 1)})")
+                    .Append("{z-index:3;background:color-mix(in srgb,var(--column-ink) 6%,var(--cell))!important;box-shadow:inset 0 0 0 2px var(--column-ink)}");
+            return styles.ToString();
+        }
+    }
+
+    private string ColumnInkClass(int column) => InkClass(ColumnColor(column));
+
+    private static string InkClass(string color) => $"ink-{color.TrimStart('#')}";
 }

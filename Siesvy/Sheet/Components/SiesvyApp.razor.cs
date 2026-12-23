@@ -381,8 +381,6 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
 
     private static bool IsChecked(ChangeEventArgs args) => args.Value is bool value && value;
 
-    private bool IsSelected(int row, int column) => SelectedRow == row && SelectedColumn == column;
-
     private int? SortColumnIndex { get; set; }
     private string SortDirection { get; set; } = "asc";
 
@@ -1143,9 +1141,28 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     public Task KeyboardShortcut(string key, bool shift) => InvokeAsync(() => HandleKeyboardShortcut(key, shift));
 
     [JSInvokable]
+    public Task CellFocused(int row, int column) => InvokeAsync(() =>
+    {
+        if (!IsCell(row, column)) return;
+        SelectCell(row, column);
+        StateHasChanged();
+    });
+
+    [JSInvokable]
+    public Task CellEdited(int row, int column, string value) => InvokeAsync(() =>
+    {
+        if (!IsCell(row, column)) return;
+        ChangeCell(row, column, value);
+        StateHasChanged();
+    });
+
+    private bool IsCell(int row, int column) =>
+        row >= 0 && row < Table.RowCount && column >= 0 && column < Table.ColumnCount;
+
+    [JSInvokable]
     public Task PasteCells(int row, int column, string text) => InvokeAsync(() =>
     {
-        if (row < 0 || row >= Table.RowCount || column < 0 || column >= Table.ColumnCount) return;
+        if (!IsCell(row, column)) return;
         var rows = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n');
         if (rows.Length == 1 && !rows[0].Contains('\t')) return;
         PushHistory();

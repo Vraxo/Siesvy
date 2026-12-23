@@ -10,12 +10,10 @@
                        VisibleRows="@VisibleRows" TableStyle="@TableStyle" EditingColumnIndex="@EditingColumnIndex"
                        EditingColumnName="@EditingColumnName" ColumnStyle="@ColumnStyle" ColumnColor="@ColumnColor"
                        SortGlyph="@SortGlyph" GetColumnType="@GetColumnType" HeaderTooltip="@HeaderTooltip"
-                       IsSelected="@IsSelected" ColumnWidth="@ColumnWidth"
+                       SelectedRow="@SelectedRow" SelectedColumn="@SelectedColumn" ColumnWidth="@ColumnWidth"
                        AddColumn="@AddColumn" SortColumn="@SortColumn" BeginRenameColumn="@BeginRenameColumn"
                        CommitColumnRename="@CommitColumnRename" HandleRenameKey="@HandleRenameKey"
                        ShowColumnMenu="@(menu => ShowColumnMenu(menu.Args, menu.Index))"
-                       SelectCell="@(cell => SelectCell(cell.Row, cell.Column))"
-                       ChangeCell="@(cell => ChangeCell(cell.Row, cell.Column, cell.Value))"
                        ShowRowMenu="@(menu => ShowRowMenu(menu.Args, menu.Index))"
                        EditingColumnNameChanged="@SetEditingColumnName" />
         </main>
