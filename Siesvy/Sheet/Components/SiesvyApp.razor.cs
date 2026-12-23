@@ -1138,7 +1138,11 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
     });
 
     [JSInvokable]
-    public Task KeyboardShortcut(string key, bool shift) => InvokeAsync(() => HandleKeyboardShortcut(key, shift));
+    public Task KeyboardShortcut(string key, bool shift) => InvokeAsync(async () =>
+    {
+        await HandleKeyboardShortcut(key, shift);
+        StateHasChanged();
+    });
 
     [JSInvokable]
     public Task CellFocused(int row, int column) => InvokeAsync(() =>
@@ -1179,6 +1183,7 @@ public partial class SiesvyApp : ComponentBase, IAsyncDisposable
         Dirty = true;
         RefreshDerivedData();
         ShowToast($"{cells.Length} row{(cells.Length == 1 ? "" : "s")} pasted", "success");
+        StateHasChanged();
     });
 
     public async ValueTask DisposeAsync()

@@ -133,6 +133,7 @@ export function bind(headerId, dotnet) {
     )
       return;
     event.preventDefault();
+    cellEditor.commit();
     void dotnet.invokeMethodAsync(
       "PasteCells",
       cell.row,
